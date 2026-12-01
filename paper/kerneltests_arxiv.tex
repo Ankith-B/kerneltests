@@ -27,7 +27,7 @@ Schrab et al.\ tests reproduce the reference outputs for a fixed seed (decisions
 its JAX reference to $1.3\times10^{-10}$ given the reference's permutations. MMD-DUAL is checked against the authors' package, which exposed an inconsistency between its training-time and test-time estimators. In our experiments DUAL matched aggregated tests given the same half of the data but did not beat aggregated tests that use all of it, and an experimental goodness-of-fit variant failed to control its level with its first defaults. Using the reference code exposed five defects, which \kt{} fixes. For equal sample sizes the MMDAgg wild bootstrap can be evaluated with an $n\times n$ rather than a
 $2n\times 2n$ matrix, which makes the default path $2.2$--$2.8\times$ faster than the reference with unchanged decisions and an optional
 JAX backend gave a further $1.1$--$2.8\times$ in one benchmark. We report Type~I error and power studies for five of the eight tests,
-and a comparison with \texttt{hyppo}: aggregation buys power against one fine-scale alternative, while \texttt{hyppo} (which uses a $\chi^2$ approximation by default) is several times faster; that gap reflects the algorithms, not the implementations. The statistical methods are not new; this paper documents a
+and a comparison with \texttt{hyppo}: against hyppo with permutation calibration, \kt{}'s MMD tests are about 11--50$\times$ faster and far more powerful on a fine-scale alternative but less powerful on a plain mean shift, and HSICAggInc is much less powerful than permutation HSIC for linear dependence at $n=200$ (hyppo's default $\chi^2$ approximation is faster still, a different algorithm). The statistical methods are not new; this paper documents a
 software and verification contribution.
 \end{abstract}
 
@@ -227,34 +227,16 @@ License & MIT & MIT & GPL-3 & BSD-3\\
 (\texttt{experiments/comparison/results.md}). The \kt{} release on PyPI is version 0.0.1, which predates the
 latest input-validation fixes in the repository.}
 \end{table}
-\texttt{hyppo} \citep{panda2019hyppo} is the closest maintained library. With its defaults it uses a $\chi^2$
-approximation instead of resampling for $n>20$. Run times on one machine ($d=10$, median of three) were:
-\begin{table}[ht]\centering\small
-\begin{tabular}{lrrr}
-\toprule
- & $n=200$ & $n=1000$ & $n=2000$\\
-\midrule
-MMDAgg / hyppo MMD (s) & 0.37 / 0.08 & 4.79 / 1.06 & 15.9 / 4.41\\
-ratio & $4.5\times$ & $4.5\times$ & $3.6\times$\\
-HSICAggInc / hyppo HSIC (s) & 0.15 / 0.009 & 9.98 / 0.21 & 30.8 / 0.58\\
-ratio & $17\times$ & $48\times$ & $53\times$\\
-\bottomrule
-\end{tabular}
-\caption{Wall-clock time at default settings. The MMDAggInc time at $n=1000$ (28.4\,s) is larger than at
-$n=2000$ (4.6\,s) and was not investigated; it is excluded from the table.}
-\end{table}
-Power ($n=200$, 100 repetitions per setting, $d=10$ unless noted; \texttt{experiments/comparison/power.csv}):
-on a perturbed-uniform alternative with fine-scale structure in $d=1$, built to defeat a median-heuristic bandwidth,
-\kt{}'s MMDAgg rejected in 100\% of runs against 20\% for hyppo's MMD and 29\% for its energy test. On a plain mean
-shift of 0.4 in one coordinate hyppo was more powerful (0.73 against 0.58 for MMDAgg and 0.61 for MMDAggInc). For
-the independence tests, the sine and linear alternatives we tried gave rates of 0.04--0.11 for all methods, i.e.\ too weak to
-discriminate. Under $H_0$ at $n=200$ (200 repetitions), \kt{} rejected at 0.03 (MMDAgg) and 0.045 (HSICAggInc)
-against 0.015 for hyppo's tests, which for hyppo is 3 rejections in 200 (95\% interval $[0.003,0.043]$, so we cannot say it differs from \kt{}'s 6 in 200). The comparison
-therefore supports a narrow claim: aggregation helps against fine-scale alternatives that a single median-heuristic
-bandwidth misses, and costs several-fold run time. It does not show that \kt{} is more powerful in general, and
-the perturbed-uniform alternative was chosen to expose that difference. \todo{replace with a larger study over
-standard benchmarks and stronger independence alternatives.}
-
+\texttt{hyppo} \citep{panda2019hyppo} is the closest maintained library. By default it uses a $\chi^2$ approximation instead of resampling, which is faster than any resampling test
+(3.6--53$\times$ faster than \kt{} at default settings in our earlier timings, \texttt{experiments/comparison/timing.csv}) but is a different algorithm. To compare like with like we reran
+hyppo with 500 permutations (\texttt{auto=False}), the same resample count we give \kt{}'s MMDAgg and MMD-FUSE, on identical data ($n=200$, $R=100$ repetitions, Tables~\ref{tab:perm-two} and~\ref{tab:perm-ind}; \texttt{experiments/comparison/permutation.md}
+has intervals and paired tests).
+\input{tables_perm.tex}
+\emph{Level.} All methods are compatible with $0.05$ under the nulls ($0.04$--$0.06$ for the two-sample tests; \kt{}'s HSICAggInc $0.010$, conservative).
+\emph{Run time.} With matched resampling \kt{} is much faster: about $0.05$\,s (MMDAgg) and $0.20$\,s (MMD-FUSE) per test against $2.3$--$2.6$\,s for hyppo's MMD and energy tests, and $0.03$\,s against $0.33$\,s for the independence tests (mean over repetitions, one thread each; the hyppo means include its one-off compilation).
+\emph{Power.} On a plain mean shift hyppo is more powerful ($0.73$ and $0.74$ against $0.64$ for MMDAgg, $p=0.004$ and $0.002$, and $0.55$ for MMD-FUSE, $p<0.001$). On a perturbed-uniform alternative with fine-scale structure in $d=1$, constructed to defeat a median-heuristic bandwidth, \kt{} is far more powerful ($1.00$ and $0.96$ against $0.27$ and $0.43$, $p<0.001$). On the bimodal alternative nothing is distinguishable from the null.
+For independence, HSICAggInc is much \emph{less} powerful than hyppo's HSIC and distance correlation under linear dependence ($0.03$ against $0.26$ and $0.27$, $p<0.001$); the sine alternative is too weak for any method.
+The comparison therefore supports narrow claims: aggregation helps against fine-scale alternatives that a single median-heuristic bandwidth misses and costs power on a simple shift, and the incomplete-U-statistic HSIC test pays a large power price at this sample size. It does not show that \kt{} is more powerful in general; the alternatives are ours and $R=100$ limits resolution.
 
 \section{DUAL: learned, diverse kernels}\label{sec:dual}
 DUAL \citep{zhou2025dual} aggregates kernels differently from MMDAgg. Let $U\in\mathbb{R}^c$ collect the U-statistics of $c$ kernels and

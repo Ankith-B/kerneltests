@@ -11,6 +11,15 @@ Parity scripts run the reference packages (`mmdagg/np.py`, `ksdagg/np.py`) and `
 
 The unit test suite (`tests/`) also checks power, Type I error control under the null, determinism, and validation.
 
+## Re-run on pinned references (December 2026)
+
+All parity scripts were re-run against pinned reference commits (`experiments/parity/REFERENCES.md`) with logs committed
+in `experiments/parity/` and summarised, with the numbers quoted from the logs, in `experiments/parity/SUMMARY.md`:
+MMDAgg with `fast=False`: 152 of 152 cases bit-identical (maximum difference 0); 24 further MMDAgg cases, 30 KSDAgg
+cases and 80 AggInc cases with no mismatch at relative tolerance 1e-10; MMD-FUSE with shared permutations: 40 cases, maximum
+relative difference 1.3e-10; JAX backend vs NumPy: 152 cases, maximum 1.3e-11; default fast path vs reference: 40 of 40
+identical decisions, statistics within 1.6e-12. Reproduce with `bash experiments/parity/run_all.sh`.
+
 ## Reference bugs found
 
 1. **MMDAgg reported duplicated p-values.** With `kernel="laplace_gaussian"`, the loop that writes the per-kernel results in `mmdagg/np.py` (line 352) reads `p_vals[i]` (the bandwidth index) instead of `p_vals[idx]` (the global index). As a result, the Gaussian entries report the Laplace p-values. The rejection decision itself is unaffected. `kt` reports the correct p-values, and `tests/test_mmdagg.py::test_pvalues_reported_per_kernel` guards the fix.

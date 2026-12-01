@@ -51,7 +51,7 @@ bandwidth of the `Y` grid for each kernel type.
   literal double-loop implementations of the paper's formulas, plus scale equivariance, the `c = 1`
   signal-to-noise identity, level, power and input validation.
 * `check_dual_vs_reference.py` compares every intermediate quantity with the authors' package by feeding it
-  the same random draws. **Status: written, not yet run to completion** (see the paper's TODO list). Run it with
+  the same random draws. **Status: run, all checks pass** (log: `experiments/parity/dual_parity.log`, reference commit `ba4aeff`). It checks four things: (A) the h-matrix and U agree with the reference's functions to ~1e-16 in float64; (B) Sigma agrees with Eq. 3 to ~7e-8 when the reference is fed float64 inputs (its default float32 pipeline agrees to 1e-4 to 6e-4 because it sums ~n^2 products in float32); (C) a difference in the reference, see below; (D) with identical training outputs and bootstrap signs fed to both, the test statistic agrees to 1e-5 or better, and the bootstrap quantile and p-value agree. Run it with
   `DUAL_REF=/path/to/MMD-HSIC-DUAL python check_dual_vs_reference.py`.
 * Level and power: `experiments/dual/`.
 
@@ -84,3 +84,9 @@ the *positive* distances when more than half of all distances are zero (binary d
   not invariant to the sign flips (exhaustive check at n = 6: conditional rejection rate up to 0.121 > 0.094 bound; no
   marginal excess found in Monte Carlo).
 * KSD-DUAL: asymptotic only (the KSD wild bootstrap is asymptotically valid under a Lipschitz condition).
+
+* **Training-time U is biased in the reference.** `train_MMD_DUAL` computes `U_tr` (which determines `F_train` and the
+  training objective) with `mmd_u(need_h=False)`, whose cross term divides the off-diagonal sum by `n*m` instead of `n(n-1)`.
+  Its test-time `U` uses the unbiased h-matrix. The difference equals `2S/(n(n-1)) - 2S/n^2` (S: off-diagonal sum of K_XY),
+  verified to 1e-6 in `check_dual_vs_reference.py`; in 3 of 6 cases it flips some signs in `F_train`. `kt` follows the paper (Eq. 1) in both phases.
+* In float32 the reference's `L = Sigma^-1/2` is unreliable when `Sigma` is ill-conditioned (condition numbers above about 1e6 occur with 12 kernels).

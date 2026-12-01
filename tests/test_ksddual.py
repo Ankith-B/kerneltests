@@ -7,6 +7,7 @@ from kt import ksddual as kk
 from kt.ksdagg import _stein_imq
 
 FAST = dict(learn=False, number_bandwidths=4, n_bootstrap=200)
+pytestmark = pytest.mark.filterwarnings("ignore:KSD-DUAL is experimental")
 
 
 def _gof(seed, n=120, d=2, shift=0.0, scale=1.0):
@@ -71,3 +72,13 @@ def test_ksddual_seed_and_dimension_checks():
     X5, S5 = _gof(31, n=40, d=5)
     with pytest.raises(ValueError, match="features"):
         kk.test_ksddual(model, X5, S5)
+
+
+def test_ksddual_warns_it_is_experimental_and_has_safe_defaults():
+    import inspect
+    X, S = _gof(50, n=40)
+    with pytest.warns(UserWarning, match="experimental"):
+        model = kk.fit_ksddual(X, S, learn=False)
+    sig = inspect.signature(kk.fit_ksddual).parameters
+    assert sig["number_bandwidths"].default == 4 and sig["relative_reg"].default is True and sig["reg"].default == 1e-3
+    assert len(model.bandwidths) == 4

@@ -90,3 +90,19 @@ the *positive* distances when more than half of all distances are zero (binary d
   Its test-time `U` uses the unbiased h-matrix. The difference equals `2S/(n(n-1)) - 2S/n^2` (S: off-diagonal sum of K_XY),
   verified to 1e-6 in `check_dual_vs_reference.py`; in 3 of 6 cases it flips some signs in `F_train`. `kt` follows the paper (Eq. 1) in both phases.
 * In float32 the reference's `L = Sigma^-1/2` is unreliable when `Sigma` is ill-conditioned (condition numbers above about 1e6 occur with 12 kernels).
+
+## Empirical findings (study v2, `experiments/dual/results_v2.md`)
+
+R = 120 repetitions per cell, paired exact McNemar tests (uncorrected, ~74 comparisons: treat all but the smallest p-values as
+exploratory). DUAL's baselines were also run on the test half only, to separate the cost of splitting from the benefit of learning.
+
+* All DUAL variants of MMD/HSIC kept the level (null rates 0.008-0.092; exact by construction).
+* Aggregated tests using *all* the data beat both DUAL and the same tests on the test half (e.g. mean shift 0.375 vs 0.192, p = 0.001).
+* Against the test half only, DUAL was indistinguishable on mean shift and BLOB, better under a scale change (0.992 vs 0.917, p = 0.004),
+  and HSIC-DUAL was better under linear dependence (0.350 vs 0.158, p = 0.001). DUAL never reached the all-data tests.
+* Learned vs fixed bandwidths: no difference for MMD-DUAL; HSIC-DUAL on a sine dependence 0.950 vs 0.867 (p = 0.006, exploratory).
+* 6 kernels with `relative_reg=True, reg=1e-3` beat 20 kernels with the reference's ridge under a scale change (0.992 vs 0.883, p = 0.001).
+  We recommend `number_bandwidths=3` (6 kernels) and `relative_reg=True`; the defaults stay at the reference's values.
+* **KSD-DUAL (experimental) failed its level check with its first defaults** (10 bandwidths, ridge 1e-8): 0.675 rejection under the null at d = 5.
+  Its defaults are now 4 bandwidths and a relative ridge (null rates 0.04-0.09, R = 120) and it emits a warning. It showed no power advantage over KSDAgg.
+These are small-sample experiments with Gaussian/Laplacian kernels on raw features; they do not test the DUAL paper's deep-kernel results.

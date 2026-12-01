@@ -34,7 +34,7 @@ versions).
 |---|---|---|---|
 | Covariance at test time | recomputed on test data (footnote 9) | training covariance reused | `covariance="train"` (default) or `"test"` |
 | Null resample for `Sigma` | resample with replacement (Sec. 4) | random permutation of pooled data | permutation (HSIC: permute `Y`) |
-| `Sigma` scale | `n^2 / C(n,2)^2` | `N^2 / C(N,2)^2` with `N = 2n` | paper's; changes `T` by a constant, no decision |
+| `Sigma` scale | `n^2 / C(n,2)^2` | `N^2 / C(N,2)^2` with `N = 2n` | paper's; changes `T` by a constant factor, but the ridge is not rescaled, so near-singular directions are weighted slightly differently |
 | p-value / threshold | finite-sample quantile incl. observed (Eq. 10) | `#{T_b > T} / B` | paper's Eq. 10 |
 | `sgn(0)` | `+1` | `0` (`torch.sign`) | `+1` |
 | Bandwidth parameterisation | raw | raw | log-space, stays positive |
@@ -59,3 +59,17 @@ bandwidth of the `Y` grid for each kernel type.
 
 * It uses `np.float_`, which NumPy 2.0 removed, so `train_MMD_DUAL` fails on current NumPy.
 * `p_value = sum(T_b > T_obs) / n_per` can be 0 and is slightly anti-conservative when `alpha * n_per` is not an integer.
+
+## Ridge and the number of kernels (found by an independent code audit)
+
+`Sigma` is regularised with an absolute ridge `reg = 1e-8` (the reference's default). With the default 20 kernels
+(10 Gaussian, 10 Laplacian bandwidth grids) many bandwidths are nearly collinear: on N(0, I) data with n = 200 per
+sample about half of the 20 eigenvalues of `Sigma` sat at the ridge. `L = Sigma^-1/2` then amplifies those directions
+by about 1e4 and their signs are essentially arbitrary, which can cost power (it cannot affect the level, which depends
+only on the training split). Options: use fewer kernels (`number_bandwidths`), a larger `reg`, or `relative_reg=True`
+(ridge = `reg * trace(Sigma) / c`). We have not yet measured how much this matters; see the ablation in `experiments/dual/`.
+`fit_*` raises an error if the number of kernels exceeds the number of pairs `C(n, 2)`.
+
+Other behaviour to know: with an odd number of rows HSIC-DUAL drops the last row of each split; a user-supplied
+`bandwidths` list is used for both the X and the Y kernel of each type; initial bandwidths fall back to the median of
+the *positive* distances when more than half of all distances are zero (binary data); constant data raises `ValueError`.

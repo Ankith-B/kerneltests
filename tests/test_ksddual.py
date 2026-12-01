@@ -61,3 +61,13 @@ def test_learning_runs_with_jax():
     X, S = _gof(5, n=160, shift=0.5)
     m = kk.fit_ksddual(X, S, number_bandwidths=4, learn=True, epochs=15, learning_rate=2e-2, seed=1)
     assert m.info["learned"] and np.all(m.bandwidths > 0) and np.all(np.isfinite(m.L))
+
+
+def test_ksddual_seed_and_dimension_checks():
+    X, S = _gof(30, n=40)
+    with pytest.raises(ValueError, match="seed"):
+        kk.ksddual(X, S, learn=False, seed=None)
+    model = kk.fit_ksddual(X, S, number_bandwidths=3, learn=False)
+    X5, S5 = _gof(31, n=40, d=5)
+    with pytest.raises(ValueError, match="features"):
+        kk.test_ksddual(model, X5, S5)

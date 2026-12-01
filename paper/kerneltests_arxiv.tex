@@ -22,14 +22,12 @@ Aggregated kernel tests---MMDAgg, MMD-FUSE, KSDAgg, the linear-time incomplete-U
 (MMDAggInc, KSDAggInc, HSICAggInc) and, new in this version, the learned-kernel DUAL tests (MMD-DUAL, HSIC-DUAL)---adapt to unknown smoothness without data splitting, but their reference
 implementations live in separate single-paper repositories with different interfaces and no automated tests.
 \kt{} (import name \texttt{kt}) puts eight of these tests behind three entry points for two-sample, independence and
-goodness-of-fit testing. For a fixed seed, the NumPy ports reproduce the reference outputs
-(decisions, statistics, quantiles and $p$-values) in the 302 configurations we compared; the MMD-FUSE port matches
-its JAX reference given the reference's permutations. Exact comparison exposed five defects in the reference code,
-which \kt{} fixes. For equal sample sizes the MMDAgg wild bootstrap can be evaluated with an $n\times n$ rather than a
+goodness-of-fit testing. In the author's parity runs (302 configurations, not re-run for this revision) the NumPy ports of the
+Schrab et al.\ tests reproduce the reference outputs for a fixed seed (decisions, statistics, quantiles and $p$-values) with \texttt{fast=False}; MMD-FUSE matches
+its JAX reference given the reference's permutations. The DUAL ports are re-implementations whose comparison with the authors' code is still pending. Using the reference code exposed five defects, which \kt{} fixes. For equal sample sizes the MMDAgg wild bootstrap can be evaluated with an $n\times n$ rather than a
 $2n\times 2n$ matrix, which gives a $1.9\times$ speed-up on our machine with unchanged decisions and an optional
-JAX backend adds a further gain at moderate $n$. We report Type~I error and power studies for five of the six tests,
-and a comparison with \texttt{hyppo}: aggregation buys power against fine-scale alternatives
-but costs $3.6$--$53\times$ in run time. The statistical methods are not new; this paper documents a
+JAX backend gave a further $1.1$--$2.8\times$ in one benchmark. We report Type~I error and power studies for five of the eight tests,
+and a comparison with \texttt{hyppo}: aggregation buys power against one fine-scale alternative, while \texttt{hyppo} (which uses a $\chi^2$ approximation by default) is several times faster; that gap reflects the algorithms, not the implementations. The statistical methods are not new; this paper documents a
 software and verification contribution.
 \end{abstract}
 
@@ -96,7 +94,7 @@ with Python 3.9--3.13. The tests check power against clear alternatives, Type~I 
 input validation and regression tests for each fixed defect.
 
 \paragraph{Defects found in the reference implementations.}\label{sec:bugs}
-Exact comparison exposed five defects, all fixed here; defects (i), (iii) and (iv) have regression tests, while (ii) and (v) do not yet.\todo{add regression tests for (ii) and (v).}
+Comparing against, reading and running the reference code exposed five defects, all fixed here; defects (i), (iii) and (iv) have regression tests, while (ii) and (v) do not yet.\todo{add regression tests for (ii) and (v).}
 \begin{enumerate}
 \item \textbf{MMDAgg} (\texttt{mmdagg/np.py}, line 352) indexes \texttt{p\_vals[i]} where \texttt{p\_vals[idx]} is
   intended, so with the default \texttt{laplace\_gaussian} kernel the reported Gaussian-kernel $p$-values duplicate
@@ -250,7 +248,7 @@ on a perturbed-uniform alternative with fine-scale structure in $d=1$, built to 
 shift of 0.4 in one coordinate hyppo was more powerful (0.73 against 0.58 for MMDAgg and 0.61 for MMDAggInc). For
 the independence tests, the sine and linear alternatives we tried gave rates of 0.04--0.11 for all methods, i.e.\ too weak to
 discriminate. Under $H_0$ at $n=200$ (200 repetitions), \kt{} rejected at 0.03 (MMDAgg) and 0.045 (HSICAggInc)
-against 0.015 for hyppo's tests, so hyppo's $\chi^2$ approximation is conservative in these settings. The comparison
+against 0.015 for hyppo's tests, which for hyppo is 3 rejections in 200 (95\% interval $[0.003,0.043]$, so we cannot say it differs from \kt{}'s 6 in 200). The comparison
 therefore supports a narrow claim: aggregation helps against fine-scale alternatives that a single median-heuristic
 bandwidth misses, and costs several-fold run time. It does not show that \kt{} is more powerful in general, and
 the perturbed-uniform alternative was chosen to expose that difference. \todo{replace with a larger study over
@@ -273,9 +271,9 @@ power and validation.
 
 \paragraph{Where the paper, the released code and \kt{} differ.} Reading the paper next to the authors' MIT-licensed package
 revealed several differences; we list them so that users know exactly what each implementation computes (Table~\ref{tab:dualdiff}).
-They do not affect the validity of the test: with the training covariance fixed, the test statistic and the wild-bootstrap statistics are exchangeable under $H_0$
+They do not affect the validity of the \kt{} implementation of MMD-DUAL: with the training covariance fixed, the test statistic and the wild-bootstrap statistics are exchangeable under $H_0$
 (sign flips of the Rademacher variables leave the joint law of the $h$-matrix unchanged when $X_i$ and $Y_i$ are exchangeable), which is the
-argument behind the paper's Theorem~1. The differences matter for reproducibility.
+argument behind the paper's Theorem~1. For HSIC-DUAL the analogous symmetry swaps $x_i$ and $x_{i+n}$ inside a quadruple, and for KSD-DUAL no finite-sample argument applies. \todo{state which tests have a finite-sample guarantee once the validity check is complete.} The differences matter for reproducibility.
 \begin{table}[ht]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{p{3.0cm}p{3.7cm}p{3.7cm}p{3.5cm}}
 \toprule
@@ -289,7 +287,7 @@ $\operatorname{sgn}(0)$ & $+1$ & $0$ (\texttt{torch.sign}) & $+1$\\
 bandwidths & raw parameters & raw parameters & log-space\\
 \bottomrule
 \end{tabular}
-\caption{Differences between the DUAL paper, its released package and \kt{}. The $\Sigma$ scale changes $T$ by a constant and no decision.}\label{tab:dualdiff}
+\caption{Differences between the DUAL paper, its released package and \kt{}. The $\Sigma$ scale changes $T$ by a constant factor but, as the ridge is not rescaled, not quite harmlessly.}\label{tab:dualdiff}
 \end{table}
 The released package's $p=\#\{T_b>T\}/B$ is not conservative in general: rejecting when $p<\alpha$ has size $\lceil\alpha B\rceil/(B+1)$, which exceeds $\alpha$ when $\alpha B$ is not an integer. Its use of \texttt{np.float\_}
 also fails on NumPy~2.0 and later. \todo{share these differences with the DUAL authors and update this paragraph with their response.}
@@ -306,9 +304,9 @@ a small step, and we implement it as \texttt{kt.ksddual} (\texttt{method="ksddua
 the same learn/select/bootstrap pipeline. \textbf{We make weaker claims than for MMD and HSIC.} (i) For MMD, DUAL simulates the null by permuting labels;
 there is no such operation for the KSD, so $\Sigma$ is estimated from the observed training sample, which under an alternative also contains the non-null mean
 of the statistics, so this is a heuristic whitening, not the paper's null covariance. (ii) The wild bootstrap is valid for the KSD only asymptotically, under a Lipschitz condition on the Stein kernel \citep{chwialkowski2016kgof}; the KSDAgg paper \citep{schrab2022ksdagg} contrasts it with the parametric bootstrap, whose level is non-asymptotic. So there is no finite-sample level guarantee here.
-(iii) Our evidence is empirical (Table~\ref{tab:ksddual}), on a few synthetic settings with a standard-normal model. A prior-art search (two web searches in
+(iii) Our evidence is empirical (Table~\ref{tab:ksddual}), on a few synthetic settings with a standard-normal model. A prior-art search (a short, non-exhaustive web search in
 December 2026) found no published goodness-of-fit variant of DUAL, but that is not proof that none exists.
-\todo{discussion of the KSD-DUAL results once the study is complete.}
+\todo{discussion of the KSD-DUAL results once the study is complete. Also cite and discuss the nearest prior work on learned goodness-of-fit kernels, e.g.\ the learned-feature FSSD test (Jitkrittum et al., 2017), after verifying the references.}
 
 \section{Limitations}
 \begin{itemize}

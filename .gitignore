@@ -13,3 +13,4 @@ paper/*.out
 paper/*.fdb_latexmk
 paper/*.fls
 experiments/*/run.log
+experiments/*/*.log

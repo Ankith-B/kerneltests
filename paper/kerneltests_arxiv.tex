@@ -40,7 +40,10 @@ handle this is to learn the kernel on held-out data, as in deep-kernel tests \ci
 part of the sample on kernel selection. Aggregated tests instead combine many kernels and bandwidths with a joint
 level correction and use the whole sample for testing \citep{schrab2023mmdagg,schrab2022ksdagg}; MMD-FUSE fuses
 the kernels through a soft maximum \citep{biggs2023mmdfuse}; and incomplete U-statistics reduce the cost from
-quadratic to linear in the sample size \citep{schrab2022agginc}.
+quadratic to linear in the sample size \citep{schrab2022agginc}. More broadly, learned-kernel tests optimise a power criterion on a split of the data
+\citep{gretton2012optimal,jitkrittum2016me,sutherland2017,liu2021meta}, classifier tests learn a representation on a split \citep{lopezpaz2017},
+\citet{kubler2020} learn kernels for MMD and KSD tests without splitting, the FSSD test \citep{jitkrittum2017fssd} learns Stein features on a held-out split, and aggregated HSIC tests were
+studied by \citet{albert2022}.
 
 The authors of these methods released MIT-licensed reference code, one repository per paper, with no automated test
 suite, input checks implemented as \texttt{assert}, and a different calling convention in each. A practitioner who
@@ -271,9 +274,15 @@ power and validation.
 
 \paragraph{Where the paper, the released code and \kt{} differ.} Reading the paper next to the authors' MIT-licensed package
 revealed several differences; we list them so that users know exactly what each implementation computes (Table~\ref{tab:dualdiff}).
-They do not affect the validity of the \kt{} implementation of MMD-DUAL: with the training covariance fixed, the test statistic and the wild-bootstrap statistics are exchangeable under $H_0$
-(sign flips of the Rademacher variables leave the joint law of the $h$-matrix unchanged when $X_i$ and $Y_i$ are exchangeable), which is the
-argument behind the paper's Theorem~1. For HSIC-DUAL the analogous symmetry swaps $x_i$ and $x_{i+n}$ inside a quadruple, and for KSD-DUAL no finite-sample argument applies. \todo{state which tests have a finite-sample guarantee once the validity check is complete.} The differences matter for reproducibility.
+\paragraph{Validity.} With the default \texttt{covariance="train"} both DUAL tests are exact in finite samples, conditionally on the training split.
+Swapping $x_i$ and $y_i$ (for HSIC: $x_i$ and $x_{i+n}$ inside a quadruple) maps $h_{ij}\mapsto g_ig_jh_{ij}$ for $g\in\{-1,1\}^n$, so with $L$ and $F_{\mathrm{tr}}$ fixed the
+statistic and its $B$ wild-bootstrap statistics are exchangeable under $H_0$, and rejecting when $T$ exceeds the $\lceil (B+1)(1-\alpha)\rceil$-th smallest of the $B+1$ values has size at most
+$\lfloor (B+1)\alpha\rfloor/(B+1)$. This is the argument behind Theorem~1 of \citet{zhou2025dual}; we confirmed the sign identity by exhaustive enumeration of all $2^n$
+patterns at $n=6$ (maximum discrepancy $1.4\times10^{-14}$ for MMD and $4.4\times10^{-15}$ for HSIC) and in a unit test. The variant of the paper's footnote~9, with $\Sigma$ recomputed on the test split,
+is exact for HSIC-DUAL but \emph{not} for MMD-DUAL: the recomputed covariance is not invariant to the sign flips, and an exhaustive orbit check at $n=6$, $\alpha=0.1$
+found conditional rejection rates up to $0.121$ against a bound of $0.094$ (marginal Monte Carlo rates did not exceed the nominal level: $0.098\pm0.001$). We therefore keep the training covariance as default
+and warn when the other variant is used. For a fixed seed the guarantee holds on average over seeds. For KSD-DUAL no finite-sample guarantee exists. The differences in Table~\ref{tab:dualdiff} are otherwise not about validity.
+The differences matter for reproducibility.
 \begin{table}[ht]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{p{3.0cm}p{3.7cm}p{3.7cm}p{3.5cm}}
 \toprule
@@ -306,7 +315,7 @@ there is no such operation for the KSD, so $\Sigma$ is estimated from the observ
 of the statistics, so this is a heuristic whitening, not the paper's null covariance. (ii) The wild bootstrap is valid for the KSD only asymptotically, under a Lipschitz condition on the Stein kernel \citep{chwialkowski2016kgof}; the KSDAgg paper \citep{schrab2022ksdagg} contrasts it with the parametric bootstrap, whose level is non-asymptotic. So there is no finite-sample level guarantee here.
 (iii) Our evidence is empirical (Table~\ref{tab:ksddual}), on a few synthetic settings with a standard-normal model. A prior-art search (a short, non-exhaustive web search in
 December 2026) found no published goodness-of-fit variant of DUAL, but that is not proof that none exists.
-\todo{discussion of the KSD-DUAL results once the study is complete. Also cite and discuss the nearest prior work on learned goodness-of-fit kernels, e.g.\ the learned-feature FSSD test (Jitkrittum et al., 2017), after verifying the references.}
+Learned goodness-of-fit tests already exist: FSSD learns Stein features on a held-out split \citep{jitkrittum2017fssd} and \citet{kubler2020} learn kernels for KSD tests without splitting. KSD-DUAL differs only in how it combines learned bandwidths (covariance whitening and sign selection on a split), and whether that helps is an empirical question. \todo{discussion of the KSD-DUAL results once the study is complete.}
 
 \section{Limitations}
 \begin{itemize}
@@ -333,6 +342,14 @@ We thank the authors of the reference implementations for releasing their code u
 \todo{add acknowledgments for anyone who gave feedback, with their consent.}
 
 \begin{thebibliography}{99}
+\bibitem[Albert et al.(2022)]{albert2022} M.~Albert, B.~Laurent, A.~Marrel, A.~Meynaoui. Adaptive test of independence based on HSIC measures. \emph{Annals of Statistics} 50(2):858--879, 2022.
+\bibitem[Gretton et al.(2012b)]{gretton2012optimal} A.~Gretton, B.~Sriperumbudur, D.~Sejdinovic, H.~Strathmann, S.~Balakrishnan, M.~Pontil, K.~Fukumizu. Optimal kernel choice for large-scale two-sample tests. \emph{NeurIPS} 25, 2012.
+\bibitem[Jitkrittum et al.(2016)]{jitkrittum2016me} W.~Jitkrittum, Z.~Szab{\'o}, K.~Chwialkowski, A.~Gretton. Interpretable distribution features with maximum testing power. \emph{NeurIPS}, 2016. arXiv:1605.06796.
+\bibitem[Jitkrittum et al.(2017)]{jitkrittum2017fssd} W.~Jitkrittum, W.~Xu, Z.~Szab{\'o}, K.~Fukumizu, A.~Gretton. A linear-time kernel goodness-of-fit test. \emph{NeurIPS}, 2017. arXiv:1705.07673.
+\bibitem[K{\"u}bler et al.(2020)]{kubler2020} J.~M. K{\"u}bler, W.~Jitkrittum, B.~Sch{\"o}lkopf, K.~Muandet. Learning kernel tests without data splitting. \emph{NeurIPS}, 2020. arXiv:2006.02286.
+\bibitem[Liu et al.(2021)]{liu2021meta} F.~Liu, W.~Xu, J.~Lu, D.~J. Sutherland. Meta two-sample testing: learning kernels for testing with limited data. \emph{NeurIPS}, 2021. arXiv:2106.07636.
+\bibitem[Lopez-Paz and Oquab(2017)]{lopezpaz2017} D.~Lopez-Paz, M.~Oquab. Revisiting classifier two-sample tests. \emph{ICLR}, 2017. arXiv:1610.06545.
+\bibitem[Sutherland et al.(2017)]{sutherland2017} D.~J. Sutherland, H.-Y. Tung, H.~Strathmann, S.~De, A.~Ramdas, A.~Smola, A.~Gretton. Generative models and model criticism via optimized maximum mean discrepancy. \emph{ICLR}, 2017. arXiv:1611.04488.
 \bibitem[Biggs et al.(2023)]{biggs2023mmdfuse} F.~Biggs, A.~Schrab, A.~Gretton. MMD-FUSE: learning and combining kernels for two-sample testing without data splitting. \emph{NeurIPS}, 2023.
 \bibitem[Chwialkowski et al.(2016)]{chwialkowski2016kgof} K.~Chwialkowski, H.~Strathmann, A.~Gretton. A kernel test of goodness of fit. \emph{ICML}, 2016.
 \bibitem[Gretton et al.(2005)]{gretton2005hsic} A.~Gretton, O.~Bousquet, A.~Smola, B.~Sch{\"o}lkopf. Measuring statistical dependence with Hilbert--Schmidt norms. \emph{Algorithmic Learning Theory (ALT)}, LNCS 3734:63--77, 2005.

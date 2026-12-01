@@ -22,14 +22,18 @@ Differences from the reference package (all deliberate; see ``docs/dual.md``):
   values), the reference uses ``p = #{T_b > T} / B``.
 * ``sgn(0) = +1`` as in the paper (``torch.sign(0) = 0`` in the reference).
 * Bandwidths are trained in log-space so they stay positive.
-* ``covariance="train"`` (default) re-uses the training-phase Sigma, as the released package does;
-  ``covariance="test"`` recomputes it on the test split, as written in the paper (footnote 9).
+* ``covariance="train"`` (default) re-uses the training-phase Sigma, as the released package does; this makes the
+  test exact in finite samples (conditionally on the training split). ``covariance="test"`` recomputes it on the test
+  split, as written in the paper (footnote 9): exact for HSIC-DUAL but only asymptotically valid for MMD-DUAL, where the
+  recomputed covariance is not invariant to the sign flips of the wild bootstrap (a numerical exactness check found
+  orbit-conditional rejection rates above the nominal bound).
 * Only Gaussian and Laplacian kernels on the raw features are supported (no deep or Mahalanobis kernels).
 * Equal sample sizes are required (wild bootstrap).
 """
 from __future__ import annotations
 
 import math
+import warnings
 from dataclasses import dataclass, field
 from typing import Any, Dict, Tuple
 
@@ -374,6 +378,10 @@ def fit_hsicdual(X_train, Y_train, kernels=("gaussian", "laplacian"), number_ban
 def _test(model: DualModel, A, B_, alpha, n_bootstrap, seed, covariance, return_details):
     if covariance not in ("train", "test"):
         raise ValueError("covariance must be 'train' or 'test'")
+    if covariance == "test" and model.problem == "mmd":
+        warnings.warn("covariance='test' is only asymptotically valid for MMD-DUAL (the covariance is not invariant "
+                      "to the bootstrap sign flips); use covariance='train' (default) for the exact finite-sample "
+                      "guarantee. HSIC-DUAL is exact in both variants.", UserWarning, stacklevel=3)
     if not 0 < alpha < 1:
         raise ValueError("alpha must be in (0, 1)")
     Bn = _pos_int("n_bootstrap", n_bootstrap)

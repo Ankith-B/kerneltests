@@ -73,3 +73,14 @@ only on the training split). Options: use fewer kernels (`number_bandwidths`), a
 Other behaviour to know: with an odd number of rows HSIC-DUAL drops the last row of each split; a user-supplied
 `bandwidths` list is used for both the X and the Y kernel of each type; initial bandwidths fall back to the median of
 the *positive* distances when more than half of all distances are zero (binary data); constant data raises `ValueError`.
+
+## Validity (what is exact and what is not)
+
+* `covariance="train"` (default), MMD-DUAL and HSIC-DUAL: exact in finite samples, conditionally on the training split.
+  Swapping `x_i` and `y_i` (HSIC: `x_i` and `x_{i+n}`) maps `h_ij` to `g_i g_j h_ij`, so the statistic and the bootstrap
+  statistics are exchangeable under H0; size is at most `floor((B+1) alpha) / (B+1)`. For a fixed `seed` this holds on
+  average over seeds. Checked by a unit test and by `experiments/dual_validity/f1_identity.py`.
+* `covariance="test"`: exact for HSIC-DUAL, **not exact for MMD-DUAL** (a warning is raised): the recomputed covariance is
+  not invariant to the sign flips (exhaustive check at n = 6: conditional rejection rate up to 0.121 > 0.094 bound; no
+  marginal excess found in Monte Carlo).
+* KSD-DUAL: asymptotic only (the KSD wild bootstrap is asymptotically valid under a Lipschitz condition).

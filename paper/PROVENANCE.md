@@ -21,7 +21,7 @@ Re-verification means: re-executed in this repository's current state, with the 
 | DUAL and KSD-DUAL tables and discussion | `experiments/dual/results_v2.csv` (R = 120 complete repetitions per family) via `paper/make_tables.py`, `experiments/dual/results_v2.md` | **Yes**, generated from the CSV; exact McNemar tests are uncorrected |
 | n = 500 level with B = 500 (R = 200) | `experiments/level_power/results_level_n500_B500.csv`, `.md` | **Yes** (new run) |
 | hyppo with permutation calibration (R = 100) | `experiments/comparison/permutation.csv`, `permutation.md` | **Yes** (new run) |
-| Test count and coverage | `pytest` output of the final run (see CHANGELOG / paper text) | Re-run |
+| Test count and coverage | final `pytest --cov` runs: 230 passed; 96.97% (NumPy config), 96.38% (JAX config) | **Yes** (Linux, Python 3.13; CI on other platforms was not run here) |
 
 Citations: every entry was checked against arXiv pages or search snippets by independent agents; NeurIPS/ICML/JMLR page
 numbers were not checked at the source (those hosts were unreachable). Rabanser et al. and Bi\'nkowski et al. were checked on arXiv.

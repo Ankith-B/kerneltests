@@ -158,29 +158,23 @@ ratios should be read from them.
 \section{Experiments}\label{sec:experiments}
 \subsection{Type I error}
 We estimate the rejection rate under $H_0$ at $\alpha=0.05$ for five tests (MMD-FUSE is not included), with
-$d\in\{1,5,10\}$ and $n\in\{100,500\}$, 1000 repetitions per setting
-(\texttt{experiments/level\_power}). To fit a time budget, $B_1=B_2=500$ was used at $n=100$ but only
-$B_1=B_2=100$ at $n=500$.
+$d\in\{1,5,10\}$ and $n\in\{100,500\}$ (\texttt{experiments/level\_power}). The first runs used 1000 repetitions per setting, with $B_1=B_2=500$ at $n=100$ but only
+$B_1=B_2=100$ at $n=500$ to fit a time budget. Because $B=100$ turned out to make the aggregated tests very conservative, the $n=500$ level study was repeated with $B_1=B_2=500$ and 200 repetitions per setting (third column).
 \begin{table}[ht]\centering
-\begin{tabular}{lcc}
+\begin{tabular}{lccc}
 \toprule
-test & $n=100$ ($B=500$) & $n=500$ ($B=100$)\\
+test & $n=100$ ($B=500$) & $n=500$ ($B=100$) & $n=500$ ($B=500$)\\
 \midrule
-MMDAgg & 0.035--0.056 & 0.004--0.018\\
-MMDAggInc & 0.034--0.056 & 0.012--0.021\\
-KSDAgg & 0.031--0.054 & 0.040--0.056\\
-KSDAggInc & 0.029--0.060 & 0.043--0.058\\
-HSICAggInc & 0.027--0.033 & 0.002--0.003\\
+MMDAgg & 0.035--0.056 & 0.004--0.018 & 0.035--0.040\\
+MMDAggInc & 0.034--0.056 & 0.012--0.021 & 0.035--0.055\\
+KSDAgg & 0.031--0.054 & 0.040--0.056 & 0.035--0.050\\
+KSDAggInc & 0.029--0.060 & 0.043--0.058 & 0.040--0.075\\
+HSICAggInc & 0.027--0.033 & 0.002--0.003 & 0.030--0.035\\
 \bottomrule
 \end{tabular}
-\caption{Range over $d\in\{1,5,10\}$ of the rejection rate under $H_0$ (1000 repetitions each).}\label{tab:level}
+\caption{Range over $d\in\{1,5,10\}$ of the rejection rate under $H_0$ (1000 repetitions per cell in the first two columns, 200 in the third).}\label{tab:level}
 \end{table}
-No setting has a 95\% Clopper--Pearson interval whose lower end exceeds 0.05, so we see no evidence of an
-inflated level. Several settings are far below 0.05: MMDAgg and HSICAggInc at $n=500$ are very conservative
-(0.002--0.018), which we attribute to $B=100$: with 101 resamples the quantile of a single kernel is close to the
-sample maximum, and the aggregated correction makes it worse. The same low resampling count made power at $n=500$
-unusably low, which is why those runs were repeated with $B=500$ (below). \todo{rerun the $n=500$ level study with
-$B_1=B_2=500$ so that Table~\ref{tab:level} is not dominated by the resampling budget.}
+No setting has a 95\% Clopper--Pearson interval whose lower end exceeds 0.05, so we see no evidence of an inflated level. The $B=100$ values at $n=500$ (MMDAgg and HSICAggInc $0.002$--$0.018$) were an artefact of the small resampling budget: with $B=500$ they rise to $0.030$--$0.040$, and every interval in the third column contains $0.05$. The largest value is KSDAggInc at $d=5$ ($0.075$, interval $[0.043,0.121]$). With 200 repetitions the standard error at $0.05$ is $0.015$, so these runs rule out large inflation but cannot resolve a level of $0.05$ from $0.07$; several tests (MMDAgg, HSICAggInc) are mildly conservative at $0.03$--$0.04$.
 \subsection{Power}
 At $n=500$, $B_1=B_2=500$, 200 repetitions, Table~\ref{tab:power} shows power for selected effect sizes
 ($d=5$, except HSIC with $d=1$; effects are mean shift, variance change, shifted-mean Gaussian under the KSD

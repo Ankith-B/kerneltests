@@ -22,6 +22,7 @@ What is and is not established:
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Any, Dict
 
 import numpy as np
@@ -93,9 +94,18 @@ def _learn(Xtr, Str, logbw0, epochs, batch_size, lr, reg, rs, relative=False):
     return np.asarray(p)
 
 
-def fit_ksddual(X_train, score_train, number_bandwidths=10, bandwidths=None, learn=True, epochs=300,
-                batch_size=100, learning_rate=1e-3, reg=1e-8, seed=42, relative_reg=False) -> DualModel:
-    """Training phase of KSD-DUAL. ``score_train`` is grad log p of the model at ``X_train``."""
+def fit_ksddual(X_train, score_train, number_bandwidths=4, bandwidths=None, learn=True, epochs=300,
+                batch_size=100, learning_rate=1e-3, reg=1e-3, seed=42, relative_reg=True) -> DualModel:
+    """Training phase of KSD-DUAL. ``score_train`` is grad log p of the model at ``X_train``.
+
+    EXPERIMENTAL. The defaults (4 bandwidths, relative ridge 1e-3) differ from the DUAL-style defaults (10 bandwidths,
+    absolute ridge 1e-8) because the latter gave a rejection rate of 0.675 under the null in d = 5 (n = 300) in our study:
+    with many nearly collinear bandwidths the whitening amplifies directions in which the asymptotic wild bootstrap is poor.
+    Even the new defaults were somewhat above the nominal level in that study (0.075-0.09, R = 120), and no power advantage
+    over KSDAgg was found. Do not use for decisions without checking the level on your problem.
+    """
+    warnings.warn("KSD-DUAL is experimental: its level is only asymptotic and was above nominal in simulations; "
+                  "it showed no power advantage over KSDAgg (see docs/dual.md).", UserWarning, stacklevel=2)
     X = _as_float_2d("X_train", X_train); S = _as_float_2d("score_train", score_train)
     if X.shape != S.shape:
         raise ValueError("X_train and score_train must have the same shape")

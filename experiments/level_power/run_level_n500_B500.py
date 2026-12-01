@@ -6,7 +6,7 @@ Reuses the data generation, seeds and job planner of run.py, restricted to the n
 import os, sys, csv, importlib.util, multiprocessing as mp, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("lp", os.path.join(HERE, "run.py"))
-lp = importlib.util.module_from_spec(spec); spec.loader.exec_module(lp)
+lp = importlib.util.module_from_spec(spec); sys.modules["lp"] = lp; spec.loader.exec_module(lp)   # registered so pool workers can unpickle lp.chunk2
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--reps", type=int, default=400)

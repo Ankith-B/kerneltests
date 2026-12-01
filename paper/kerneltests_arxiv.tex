@@ -53,9 +53,8 @@ and evaluating generative models.}
 
 \paragraph{Contributions.} Beyond the code, the contributions are modest and we list them so the reader can weigh
 them: (1) the unified API and test suite; (2) a documented parity-checking methodology (Section~\ref{sec:verification});
-(3) five defects found in the reference implementations (Section~\ref{sec:bugs}); (4) an elementary algebraic
-reformulation of the equal-sample-size MMDAgg wild bootstrap and an optional JAX backend
-(Section~\ref{sec:performance}); (5) Type~I error, power and run-time measurements for the ported tests, including
+(3) five defects found in the reference implementations (Section~\ref{sec:bugs}); (4) applying an elementary $n\times n$ reformulation of the equal-sample-size wild bootstrap (not new: the same form appears in the released DUAL code)
+to the MMDAgg path, plus an optional JAX backend (Section~\ref{sec:performance}); (5) Type~I error, power and run-time measurements for the ported tests, including
 a comparison with \texttt{hyppo} \citep{panda2019hyppo} (Section~\ref{sec:experiments}).
 We also (6) re-implement DUAL \citep{zhou2025dual} (Section~\ref{sec:dual}), documenting where the paper, the authors' released
 code and our implementation differ, and (7) prototype an \emph{experimental} goodness-of-fit variant, KSD-DUAL, which the DUAL authors list as future
@@ -113,8 +112,7 @@ Exact comparison exposed five defects, all fixed here; defects (i), (iii) and (i
   always yields a single batch; at $n=2000$, $d=10$ it attempted about 9\,GB and the process was killed. \kt{} caps
   a batch at about 256\,MB, which does not change any result.
 \end{enumerate}
-\todo{issue and pull-request links, once filed upstream (the repository's \texttt{UPSTREAM\_ISSUES.md} has the
-reports ready).}
+Issues for (i)--(v) have been opened upstream (\texttt{antoninschrab/mmdagg}, \texttt{ksdagg} and \texttt{agginc}, issue~1 in each, October 2026). \todo{confirm the links and add any maintainer response; no fix has been merged upstream as far as we know.}
 
 \section{Performance}\label{sec:performance}
 For equal sample sizes the wild-bootstrap statistic is $r^\top K r$ with $r=(\epsilon,-\epsilon)$ and
@@ -128,7 +126,8 @@ Expand $r^\top Kr=\epsilon^\top K_{XX}\epsilon-\epsilon^\top K_{XY}\epsilon-\eps
 \end{proof}
 Evaluating $H\epsilon$ for all $B_1+B_2+1$ bootstrap vectors needs a product of an $n\times n$ matrix, a fourfold
 reduction in multiply-adds over the $2n\times2n$ product, although kernel evaluation and the quantile search are
-unchanged, so the end-to-end gain is smaller. The identity is elementary; we include it because it is what the
+unchanged, so the end-to-end gain is smaller. The identity is elementary and not ours: the authors' released DUAL package builds the same matrix $H$ and evaluates the bootstrap as $\sum_{ij}\epsilon_i\epsilon_j H_{ij}$ (we have not checked whether the
+MMDAgg and MMD-FUSE reference code or other libraries use it too). We include it because it is what the
 \texttt{fast=True} default relies on, and because its output differs from the reference path only by rounding.
 Re-measured on the machine used for this paper revision ($d=10$, $B_1=B_2=500$, Laplace$+$Gaussian kernels, ten
 bandwidths, median of three runs), the \texttt{fast=True} path is $1.92\times$ ($n=500$) and $1.91\times$

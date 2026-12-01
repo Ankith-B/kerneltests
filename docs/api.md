@@ -18,6 +18,20 @@
 
 ::: kt.mmdfuse.mmdfuse
 
+::: kt.dual.mmddual
+
+::: kt.dual.hsicdual
+
+::: kt.dual.fit_mmddual
+
+::: kt.dual.test_mmddual
+
+::: kt.dual.fit_hsicdual
+
+::: kt.dual.test_hsicdual
+
+::: kt.dual.DualModel
+
 ## Backends
 
 ::: kt.backends.require_jax

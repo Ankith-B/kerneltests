@@ -94,7 +94,7 @@ with Python 3.9--3.13. The tests check power against clear alternatives, Type~I 
 input validation and regression tests for each fixed defect.
 
 \paragraph{Defects found in the reference implementations.}\label{sec:bugs}
-Exact comparison exposed five defects, fixed here with regression tests:
+Exact comparison exposed five defects, all fixed here; defects (i), (iii) and (iv) have regression tests, while (ii) and (v) do not yet.\todo{add regression tests for (ii) and (v).}
 \begin{enumerate}
 \item \textbf{MMDAgg} (\texttt{mmdagg/np.py}, line 352) indexes \texttt{p\_vals[i]} where \texttt{p\_vals[idx]} is
   intended, so with the default \texttt{laplace\_gaussian} kernel the reported Gaussian-kernel $p$-values duplicate

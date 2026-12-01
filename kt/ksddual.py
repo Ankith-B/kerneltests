@@ -64,7 +64,7 @@ def _default_bandwidths(X, number):
     return np.array([power ** i / X.shape[1] for i in range(number)])
 
 
-def _learn(Xtr, Str, logbw0, epochs, batch_size, lr, reg, rs):
+def _learn(Xtr, Str, logbw0, epochs, batch_size, lr, reg, rs, relative=False):
     from .backends import require_jax
     jax = require_jax()
     import jax.numpy as jnp
@@ -77,7 +77,7 @@ def _learn(Xtr, Str, logbw0, epochs, batch_size, lr, reg, rs):
     def loss(logbw, dists, diffs, SS):
         H = _stein_stack(jnp, (dists, diffs, SS), jnp.exp(logbw), p_dim)
         U = _U(jnp, H)
-        return -(b ** 2) * U @ jnp.linalg.solve(_sigma(jnp, H, reg), U)
+        return -(b ** 2) * U @ jnp.linalg.solve(_sigma(jnp, H, reg, relative), U)
 
     vg = jax.jit(jax.value_and_grad(loss))
     p = jnp.asarray(logbw0); m = jnp.zeros_like(p); v = jnp.zeros_like(p)
@@ -94,7 +94,7 @@ def _learn(Xtr, Str, logbw0, epochs, batch_size, lr, reg, rs):
 
 
 def fit_ksddual(X_train, score_train, number_bandwidths=10, bandwidths=None, learn=True, epochs=300,
-                batch_size=100, learning_rate=1e-3, reg=1e-8, seed=42) -> DualModel:
+                batch_size=100, learning_rate=1e-3, reg=1e-8, seed=42, relative_reg=False) -> DualModel:
     """Training phase of KSD-DUAL. ``score_train`` is grad log p of the model at ``X_train``."""
     X = _as_float_2d("X_train", X_train); S = _as_float_2d("score_train", score_train)
     if X.shape != S.shape:
@@ -117,16 +117,16 @@ def fit_ksddual(X_train, score_train, number_bandwidths=10, bandwidths=None, lea
     info: Dict[str, Any] = {"learned": False, "experimental": True}
     bws = bws0
     if learn:
-        bws = np.exp(_learn(X, S, np.log(bws0), epochs, batch_size, learning_rate, reg, rs))
+        bws = np.exp(_learn(X, S, np.log(bws0), epochs, batch_size, learning_rate, reg, rs, relative_reg))
         info.update(learned=True, bandwidths_initial=bws0)
     parts = _stein_parts(X, S)
     H = _stein_stack(np, parts, bws, X.shape[1])
     n = X.shape[0]
     U = _U(np, H)
-    L = _inv_sqrt(_sigma(np, H, reg))
+    L = _inv_sqrt(_sigma(np, H, reg, relative_reg))
     info["T_train"] = float(n ** 2 * np.sum((L @ U) ** 2))
     return DualModel(problem="ksd", names=tuple("imq" for _ in bws), bandwidths=bws, L=L, F=_sgn(L @ U),
-                     U=U, reg=reg, dims=(X.shape[1],), info=info)
+                     U=U, reg=reg, relative_reg=relative_reg, dims=(X.shape[1],), info=info)
 
 
 def test_ksddual(model: DualModel, X_test, score_test, alpha=0.05, n_bootstrap=1000, seed=42,

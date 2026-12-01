@@ -16,9 +16,11 @@ Re-verification means: re-executed in this repository's current state, with the 
 | JAX timing table (4.3x, 2.8x, ...) | `experiments/jax_backend/results.md` | No (original machine) |
 | MMD-DUAL vs the authors' package | `dual_parity.log` | **Yes**, all checks pass; documented differences in the paper |
 | HSIC-DUAL | definitional oracle tests, exactness scripts | No reference available |
-| Level and power tables for the older tests (n = 100, 500) | `experiments/level_power/results.md` | Transcribed, not re-run (about 50 minutes each) |
+| Level and power tables for the older tests (n = 100, 500) | `experiments/level_power/results.md` | **Regenerated from the committed raw CSVs with `summarize.py`: identical to the table in the paper (0 differing lines).** The simulations themselves were not re-run, except the n = 500 level study below. |
 | hyppo comparison | `experiments/comparison/` | Not re-run |
-| DUAL and KSD-DUAL tables | `experiments/dual/results_v2.csv` via `paper/make_tables.py` | Generated from the CSV; study in progress when this was written |
+| DUAL and KSD-DUAL tables and discussion | `experiments/dual/results_v2.csv` (R = 120 complete repetitions per family) via `paper/make_tables.py`, `experiments/dual/results_v2.md` | **Yes**, generated from the CSV; exact McNemar tests are uncorrected |
+| n = 500 level with B = 500 | `experiments/level_power/results_level_n500_B500.csv` | See the paper; run after the studies above |
+| hyppo with permutation calibration | `experiments/comparison/permutation.csv` | See the paper; run after the studies above |
 | Test count and coverage | `pytest` output of the final run (see CHANGELOG / paper text) | Re-run |
 
 Citations: every entry was checked against arXiv pages or search snippets by independent agents; NeurIPS/ICML/JMLR page

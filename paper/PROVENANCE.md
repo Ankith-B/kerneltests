@@ -15,3 +15,5 @@
 Citations checked on the web: hyppo (arXiv:1907.02088) and Liu et al. (ICML 2020, PMLR 119:6316-6326).
 Not web-checked (written from memory; verify before submitting): Gretton 2005, Gretton 2012, Chwialkowski 2016,
 Liu-Lee-Jordan 2016, and the three Schrab et al. entries and Biggs et al. as copied from the README/earlier draft.
+
+Update: an independent check (arXiv pages, search snippets) found no errors in the bibliography. Not checked at the source: NeurIPS/ICML/JMLR page numbers (those hosts were unreachable) and the Chwialkowski 2016 page range (omitted).

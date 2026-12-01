@@ -305,7 +305,7 @@ The DUAL paper names goodness-of-fit testing as future work. Because \kt{} alrea
 a small step, and we implement it as \texttt{kt.ksddual} (\texttt{method="ksddual"} in \texttt{kt.goodness\_of\_fit}). It uses IMQ Stein-kernel bandwidths as the kernel pool and
 the same learn/select/bootstrap pipeline. \textbf{We make weaker claims than for MMD and HSIC.} (i) For MMD, DUAL simulates the null by permuting labels;
 there is no such operation for the KSD, so $\Sigma$ is estimated from the observed training sample, which under an alternative also contains the non-null mean
-of the statistics, so this is a heuristic whitening, not the paper's null covariance. (ii) The wild bootstrap is valid for the KSD only asymptotically \citep{chwialkowski2016kgof}, so there is no finite-sample level guarantee.
+of the statistics, so this is a heuristic whitening, not the paper's null covariance. (ii) The wild bootstrap is valid for the KSD only asymptotically, under a Lipschitz condition on the Stein kernel \citep{chwialkowski2016kgof}; the KSDAgg paper \citep{schrab2022ksdagg} contrasts it with the parametric bootstrap, whose level is non-asymptotic. So there is no finite-sample level guarantee here.
 (iii) Our evidence is empirical (Table~\ref{tab:ksddual}), on a few synthetic settings with a standard-normal model. A prior-art search (two web searches in
 December 2026) found no published goodness-of-fit variant of DUAL, but that is not proof that none exists.
 \todo{discussion of the KSD-DUAL results once the study is complete.}
@@ -337,9 +337,9 @@ We thank the authors of the reference implementations for releasing their code u
 \begin{thebibliography}{99}
 \bibitem[Biggs et al.(2023)]{biggs2023mmdfuse} F.~Biggs, A.~Schrab, A.~Gretton. MMD-FUSE: learning and combining kernels for two-sample testing without data splitting. \emph{NeurIPS}, 2023.
 \bibitem[Chwialkowski et al.(2016)]{chwialkowski2016kgof} K.~Chwialkowski, H.~Strathmann, A.~Gretton. A kernel test of goodness of fit. \emph{ICML}, 2016.
-\bibitem[Gretton et al.(2005)]{gretton2005hsic} A.~Gretton, O.~Bousquet, A.~Smola, B.~Sch{\"o}lkopf. Measuring statistical dependence with Hilbert--Schmidt norms. \emph{Algorithmic Learning Theory (ALT)}, 2005.
+\bibitem[Gretton et al.(2005)]{gretton2005hsic} A.~Gretton, O.~Bousquet, A.~Smola, B.~Sch{\"o}lkopf. Measuring statistical dependence with Hilbert--Schmidt norms. \emph{Algorithmic Learning Theory (ALT)}, LNCS 3734:63--77, 2005.
 \bibitem[Gretton et al.(2012)]{gretton2012kernel} A.~Gretton, K.~M. Borgwardt, M.~J. Rasch, B.~Sch{\"o}lkopf, A.~Smola. A kernel two-sample test. \emph{JMLR} 13:723--773, 2012.
-\bibitem[Liu et al.(2016)]{liu2016ksd} Q.~Liu, J.~D. Lee, M.~Jordan. A kernelized Stein discrepancy for goodness-of-fit tests. \emph{ICML}, 2016.
+\bibitem[Liu et al.(2016)]{liu2016ksd} Q.~Liu, J.~D. Lee, M.~Jordan. A kernelized Stein discrepancy for goodness-of-fit tests. \emph{ICML}, PMLR 48:276--284, 2016.
 \bibitem[Liu et al.(2020)]{liu2020learning} F.~Liu, W.~Xu, J.~Lu, G.~Zhang, A.~Gretton, D.~J. Sutherland. Learning deep kernels for non-parametric two-sample tests. \emph{ICML}, PMLR 119:6316--6326, 2020.
 \bibitem[Panda et al.(2019)]{panda2019hyppo} S.~Panda, S.~Palaniappan, J.~Xiong, E.~W. Bridgeford, R.~Mehta, C.~Shen, J.~T. Vogelstein. hyppo: a multivariate hypothesis testing Python package. arXiv:1907.02088, 2019 (latest revision 2024).
 \bibitem[Zhou et al.(2025)]{zhou2025dual} Z.~Zhou, X.~Tian, L.~Peng, C.~Lei, A.~Schrab, D.~J. Sutherland, F.~Liu. DUAL: learning diverse kernels for aggregated two-sample and independence testing. \emph{NeurIPS}, 2025. arXiv:2510.11140.

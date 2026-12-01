@@ -18,10 +18,10 @@
 \maketitle
 
 \begin{abstract}
-Aggregated kernel tests---MMDAgg, MMD-FUSE, KSDAgg and the linear-time incomplete-U-statistic family
-(MMDAggInc, KSDAggInc, HSICAggInc)---adapt to unknown smoothness without data splitting, but their reference
+Aggregated kernel tests---MMDAgg, MMD-FUSE, KSDAgg, the linear-time incomplete-U-statistic family
+(MMDAggInc, KSDAggInc, HSICAggInc) and, new in this version, the learned-kernel DUAL tests (MMD-DUAL, HSIC-DUAL)---adapt to unknown smoothness without data splitting, but their reference
 implementations live in separate single-paper repositories with different interfaces and no automated tests.
-\kt{} (import name \texttt{kt}) puts six of these tests behind three entry points for two-sample, independence and
+\kt{} (import name \texttt{kt}) puts eight of these tests behind three entry points for two-sample, independence and
 goodness-of-fit testing. For a fixed seed, the NumPy ports reproduce the reference outputs
 (decisions, statistics, quantiles and $p$-values) in the 302 configurations we compared; the MMD-FUSE port matches
 its JAX reference given the reference's permutations. Exact comparison exposed five defects in the reference code,
@@ -57,6 +57,9 @@ them: (1) the unified API and test suite; (2) a documented parity-checking metho
 reformulation of the equal-sample-size MMDAgg wild bootstrap and an optional JAX backend
 (Section~\ref{sec:performance}); (5) Type~I error, power and run-time measurements for the ported tests, including
 a comparison with \texttt{hyppo} \citep{panda2019hyppo} (Section~\ref{sec:experiments}).
+We also (6) re-implement DUAL \citep{zhou2025dual} (Section~\ref{sec:dual}), documenting where the paper, the authors' released
+code and our implementation differ, and (7) prototype an \emph{experimental} goodness-of-fit variant, KSD-DUAL, which the DUAL authors list as future
+work (Section~\ref{sec:ksddual}).
 We do not claim new statistical methodology.
 
 \section{Design}
@@ -254,9 +257,65 @@ bandwidth misses, and costs several-fold run time. It does not show that \kt{} i
 the perturbed-uniform alternative was chosen to expose that difference. \todo{replace with a larger study over
 standard benchmarks and stronger independence alternatives.}
 
+
+\section{DUAL: learned, diverse kernels}\label{sec:dual}
+DUAL \citep{zhou2025dual} aggregates kernels differently from MMDAgg. Let $U\in\mathbb{R}^c$ collect the U-statistics of $c$ kernels and
+$\Sigma\in\mathbb{R}^{c\times c}$ their second-order covariance under $H_0$ (estimated from a resample of the data, Eq.~3 of the paper). With
+$L=\Sigma^{-1/2}$ the aggregated statistic is $T=n^2\lVert LU\rVert^2$. The sample is split: on the training half the kernels (bandwidths)
+are tuned to maximise $T$, and $L$ and the sign vector $F_{\mathrm{tr}}=\operatorname{sgn}(LU_{\mathrm{tr}})$ are stored; on the test half only
+components whose sign agrees with $F_{\mathrm{tr}}$ enter the statistic (\emph{selection inference}), and a Rademacher wild bootstrap calibrates the
+threshold. For $c=1$ the statistic is the squared signal-to-noise ratio used to select a single kernel by \citet{liu2020learning}.
+
+\paragraph{Implementation in \kt{}.} \texttt{kt.two\_sample(X, Y, method="mmddual")} and \texttt{kt.independence(X, Y, method="hsicdual")}
+support Gaussian and Laplacian kernels, optional bandwidth learning (Adam on log-bandwidths, via JAX), both covariance variants, and a
+fit-once/test-many interface. Deep and Mahalanobis kernels are not implemented. Unit tests compare the vectorised U-statistics, $\Sigma$ and the
+HSIC $h$-function with literal double-loop implementations of the paper's formulas, check scale equivariance and the $c=1$ identity, and check level,
+power and validation.
+
+\paragraph{Where the paper, the released code and \kt{} differ.} Reading the paper next to the authors' MIT-licensed package
+revealed several differences; we list them so that users know exactly what each implementation computes (Table~\ref{tab:dualdiff}).
+They do not affect the validity of the test: with the training covariance fixed, the test statistic and the wild-bootstrap statistics are exchangeable under $H_0$
+(sign flips of the Rademacher variables leave the joint law of the $h$-matrix unchanged when $X_i$ and $Y_i$ are exchangeable), which is the
+argument behind the paper's Theorem~1. The differences matter for reproducibility.
+\begin{table}[ht]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{3.0cm}p{3.7cm}p{3.7cm}p{3.5cm}}
+\toprule
+ & paper & released package & \kt{}\\
+\midrule
+covariance at test time & recomputed on test data (footnote 9) & training covariance reused & option \texttt{covariance=}\\
+null resample for $\Sigma$ & with replacement (Sec.~4) & random permutation of pooled data & permutation\\
+scale of $\Sigma$ & $n^2/\binom n2^2$ & same with $N=2n$ (factor $((n-1)/(2n-1))^2$) & paper's\\
+threshold / $p$-value & finite-sample quantile (Eq.~10) & $\#\{T_b>T\}/B$, no $+1$ & Eq.~10\\
+$\operatorname{sgn}(0)$ & $+1$ & $0$ (\texttt{torch.sign}) & $+1$\\
+bandwidths & raw parameters & raw parameters & log-space\\
+\bottomrule
+\end{tabular}
+\caption{Differences between the DUAL paper, its released package and \kt{}. The $\Sigma$ scale changes $T$ by a constant and no decision.}\label{tab:dualdiff}
+\end{table}
+The released package's $p=\#\{T_b>T\}/B$ is not conservative in general: rejecting when $p<\alpha$ has size $\lceil\alpha B\rceil/(B+1)$, which exceeds $\alpha$ when $\alpha B$ is not an integer. Its use of \texttt{np.float\_}
+also fails on NumPy~2.0 and later. \todo{share these differences with the DUAL authors and update this paragraph with their response.}
+
+\paragraph{Parity with the authors' code.} \todo{\texttt{check\_dual\_vs\_reference.py} feeds the same random draws to the released package and compares bandwidths, $U$, $\Sigma$ (up to the scale factor),
+signs, bootstrap statistics and $p$-values; it has been written but not yet run to completion. Insert its result here, or remove this paragraph.}
+
+\paragraph{Results.} \input{tables_dual.tex}
+\todo{discussion of the two-sample and independence results, written once the studies are complete (do not claim an advantage unless the tables show it).}
+
+\section{Experimental: KSD-DUAL for goodness of fit}\label{sec:ksddual}
+The DUAL paper names goodness-of-fit testing as future work. Because \kt{} already contains the Stein kernel used by KSDAgg, transferring the recipe is
+a small step, and we implement it as \texttt{kt.ksddual} (\texttt{method="ksddual"} in \texttt{kt.goodness\_of\_fit}). It uses IMQ Stein-kernel bandwidths as the kernel pool and
+the same learn/select/bootstrap pipeline. \textbf{We make weaker claims than for MMD and HSIC.} (i) For MMD, DUAL simulates the null by permuting labels;
+there is no such operation for the KSD, so $\Sigma$ is estimated from the observed training sample, which under an alternative also contains the non-null mean
+of the statistics, so this is a heuristic whitening, not the paper's null covariance. (ii) The wild bootstrap is valid for the KSD only asymptotically \citep{chwialkowski2016kgof}, so there is no finite-sample level guarantee.
+(iii) Our evidence is empirical (Table~\ref{tab:ksddual}), on a few synthetic settings with a standard-normal model. A prior-art search (two web searches in
+December 2026) found no published goodness-of-fit variant of DUAL, but that is not proof that none exists.
+\todo{discussion of the KSD-DUAL results once the study is complete.}
+
 \section{Limitations}
 \begin{itemize}
 \item The statistical methods are the original authors'; this work adds engineering and verification, not new theory.
+\item KSD-DUAL is a prototype with no theory beyond asymptotic validity of the wild bootstrap; DUAL itself supports only Gaussian and Laplacian kernels here.
+\item DUAL requires equal sample sizes and spends half of the data on training; the baselines in our comparison see all of it.
 \item Parity claims depend on the reference commits at the time of testing and on scripts that are not yet
   reproducible by third parties (Section~\ref{sec:verification}).
 \item MMD-FUSE has parity checks but no Type~I error or power study here. Its permutations come from NumPy, not
@@ -284,6 +343,7 @@ We thank the authors of the reference implementations for releasing their code u
 \bibitem[Liu et al.(2016)]{liu2016ksd} Q.~Liu, J.~D. Lee, M.~Jordan. A kernelized Stein discrepancy for goodness-of-fit tests. \emph{ICML}, 2016.
 \bibitem[Liu et al.(2020)]{liu2020learning} F.~Liu, W.~Xu, J.~Lu, G.~Zhang, A.~Gretton, D.~J. Sutherland. Learning deep kernels for non-parametric two-sample tests. \emph{ICML}, PMLR 119:6316--6326, 2020.
 \bibitem[Panda et al.(2019)]{panda2019hyppo} S.~Panda, S.~Palaniappan, J.~Xiong, E.~W. Bridgeford, R.~Mehta, C.~Shen, J.~T. Vogelstein. hyppo: a multivariate hypothesis testing Python package. arXiv:1907.02088, 2019 (latest revision 2024).
+\bibitem[Zhou et al.(2025)]{zhou2025dual} Z.~Zhou, X.~Tian, L.~Peng, C.~Lei, A.~Schrab, D.~J. Sutherland, F.~Liu. DUAL: learning diverse kernels for aggregated two-sample and independence testing. \emph{NeurIPS}, 2025. arXiv:2510.11140.
 \bibitem[Schrab et al.(2022a)]{schrab2022ksdagg} A.~Schrab, B.~Guedj, A.~Gretton. KSD aggregated goodness-of-fit test. \emph{NeurIPS}, 2022.
 \bibitem[Schrab et al.(2022b)]{schrab2022agginc} A.~Schrab, I.~Kim, B.~Guedj, A.~Gretton. Efficient aggregated kernel tests using incomplete U-statistics. \emph{NeurIPS}, 2022.
 \bibitem[Schrab et al.(2023)]{schrab2023mmdagg} A.~Schrab, I.~Kim, M.~Albert, B.~Laurent, B.~Guedj, A.~Gretton. MMD aggregated two-sample test. \emph{JMLR} 24(194):1--81, 2023.

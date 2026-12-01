@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- `kt.dual`: MMD-DUAL and HSIC-DUAL (Zhou, Tian, Peng, Lei, Schrab, Sutherland, Liu; NeurIPS 2025), reachable as `kt.two_sample(..., method="mmddual")` and `kt.independence(..., method="hsicdual")`. Gaussian and Laplacian kernels, bandwidth learning with optional JAX, selection inference, wild bootstrap. Parity script against the authors' reference: `check_dual_vs_reference.py` (see `docs/dual.md` for its status).
 - Optional JAX backend for MMDAgg: `mmdagg(..., backend="jax")` (install with `pip install kerneltests[jax]`). Jit-compiled, vmap-batched kernel matrices and resampled statistics in float64; same NumPy random draws, identical decisions to `backend="numpy"` on the 152-case sweep (`check_jax_backend.py`). GPU-capable but untested on GPU.
 - `kt.two_sample` (MMDAgg) and `kt.goodness_of_fit` (KSDAgg) entry points, which return `kt.TestResult`.
 - `kt.mmdagg.mmdagg`, supporting every reference kernel option, all four weightings, and wild-bootstrap and permutation calibration.

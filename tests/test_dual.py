@@ -137,7 +137,8 @@ def test_determinism_and_covariance_variants():
     a = kt.two_sample(X, Y, method="mmddual", seed=3, **FAST).details
     b = kt.two_sample(X, Y, method="mmddual", seed=3, **FAST).details
     assert a["statistic"] == b["statistic"] and a["p_value"] == b["p_value"]
-    c = kt.two_sample(X, Y, method="mmddual", seed=3, covariance="test", **FAST).details
+    with pytest.warns(UserWarning, match="asymptotically valid"):
+        c = kt.two_sample(X, Y, method="mmddual", seed=3, covariance="test", **FAST).details
     assert np.isfinite(c["statistic"]) and 0 < c["p_value"] <= 1
 
 
@@ -291,3 +292,30 @@ def test_relative_ridge_is_scale_free_and_reg_must_be_finite():
     assert a.info["T_train"] == pytest.approx(b.info["T_train"], rel=1e-8)
     with pytest.raises(ValueError, match="finite"):
         kd.fit_mmddual(X, Y, learn=False, reg=np.inf)
+
+
+def test_exchangeability_exact_for_train_covariance():
+    """With the training covariance fixed, the statistic computed on literally swapped data equals the bootstrap
+    statistic for the matching sign pattern (the group action behind the finite-sample guarantee)."""
+    rng = np.random.default_rng(40)
+    n, c = 6, 3
+    X, Y = rng.standard_normal((n, 2)), rng.standard_normal((n, 2))
+    model = kd.fit_mmddual(rng.standard_normal((20, 2)), rng.standard_normal((20, 2)), kernels="gaussian",
+                           bandwidths=[[0.7, 1.5, 3.0]], learn=False, seed=1)
+
+    def stat(A, B):
+        Z = np.vstack([A, B]); H = kd._stack_mmd(np, kd.cdist(Z, Z), model.names, model.bandwidths, n)
+        half = model.L @ kd._U(np, H)
+        F = kd._sgn(half) == model.F
+        return n ** 2 * np.sum((F * half) ** 2)
+
+    import itertools
+    for g in itertools.product([-1, 1], repeat=n):
+        g = np.array(g)
+        A, B = X.copy(), Y.copy()
+        A[g < 0], B[g < 0] = Y[g < 0], X[g < 0]
+        Z = np.vstack([X, Y]); H = kd._stack_mmd(np, kd.cdist(Z, Z), model.names, model.bandwidths, n)
+        Ub = np.array([g @ H[k] @ g for k in range(c)]) / (n * (n - 1))
+        half = model.L @ Ub
+        Fb = kd._sgn(half) == model.F
+        assert stat(A, B) == pytest.approx(n ** 2 * np.sum((Fb * half) ** 2), rel=1e-9, abs=1e-12)

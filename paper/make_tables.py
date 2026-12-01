@@ -35,7 +35,8 @@ def table(cells, settings, labels, methods, heads, caption, label):
     reps = common_reps(cells, settings, methods)
     R = len(reps)
     if R == 0:
-        return f"% {label}: no complete repetitions yet\n"
+        return ("\\begin{table}[ht]\\centering\\textit{results not yet available}"
+                "\\caption{" + caption + " (No complete repetitions yet.)}\\label{" + label + "}\\end{table}\n")
     lines = [r"\begin{table}[ht]\centering\small",
              r"\begin{tabular}{l" + "c" * len(methods) + "}", r"\toprule",
              "setting & " + " & ".join(heads) + r"\\", r"\midrule"]

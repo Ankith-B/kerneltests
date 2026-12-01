@@ -10,7 +10,7 @@ Reproduce (from this directory): `pip install hyppo==0.5.2 --break-system-packag
 | Aggregated/adaptive bandwidth | Y | N (median heuristic) | N | N | Y |
 | Incomplete-U linear-time | Y | N | N | N | agginc only |
 | Unified API | Y | Y (class-based) | N | N | N |
-| Test suite + coverage | 101 tests, 98.7% | tests + codecov | partial tests | tests | none |
+| Test suite + coverage | 101 tests, 98.7% (stale: see the paper for current counts) | tests + codecov | partial tests | tests | none |
 | CI | GitHub Actions 3 OS x 5 Py | CircleCI | none found | Travis (legacy) | none |
 | Input validation | ValueError | ValueError | partial | none checked | `assert` |
 | Docs site | mkdocs | hyppo.neurodata.io | README | sphinx dir | README |

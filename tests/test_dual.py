@@ -230,3 +230,64 @@ def test_learning_missing_jax_is_helpful(monkeypatch):
     X, Y = _data(18, n=40)
     with pytest.raises(ImportError, match="kerneltests\\[jax\\]"):
         kd.mmddual(X, Y, learn=True, epochs=1)
+
+
+# ---------------------------------------------------------------- regressions from the code audit
+def test_binary_data_does_not_crash_bandwidths():
+    """More than half of all pairwise distances are 0 for binary data; the median-based grid used to be all zeros."""
+    rng = np.random.default_rng(20)
+    X = rng.integers(0, 2, (200, 1)).astype(float); Y = rng.integers(0, 2, (200, 1)).astype(float)
+    out, det = kd.mmddual(X, Y, learn=False, number_bandwidths=3, n_bootstrap=50, return_details=True)
+    assert out in (0, 1) and np.all(det["bandwidth"] > 0) and np.isfinite(det["statistic"])
+    Yc = rng.integers(0, 2, (200, 1)).astype(float)
+    out = kd.hsicdual(rng.standard_normal((200, 2)), Yc, learn=False, number_bandwidths=3, n_bootstrap=50)
+    assert out in (0, 1)
+
+
+def test_constant_data_is_rejected_clearly():
+    Z = np.ones((40, 2))
+    with pytest.raises(ValueError, match="constant data"):
+        kd.mmddual(Z, Z.copy(), learn=False)
+    with pytest.raises(ValueError, match="constant data"):
+        kd.hsicdual(np.random.default_rng(0).standard_normal((40, 2)), np.ones((40, 1)), learn=False)
+
+
+def test_too_many_kernels_for_training_size():
+    X, Y = _data(21, n=4)
+    with pytest.raises(ValueError, match="singular"):
+        kd.fit_mmddual(X, Y, learn=False, number_bandwidths=10)   # 20 kernels, only 6 pairs
+
+
+@pytest.mark.parametrize("seed", [None, 1.5, -1, True])
+def test_seed_is_validated_everywhere(seed):
+    X, Y = _data(22, n=30)
+    with pytest.raises(ValueError, match="seed"):
+        kd.mmddual(X, Y, learn=False, seed=seed)
+    with pytest.raises(ValueError, match="seed"):
+        kd.hsicdual(X, Y[:, :1], learn=False, seed=seed)
+    with pytest.raises(ValueError, match="seed"):
+        kd.fit_mmddual(X, Y, learn=False, seed=seed)
+
+
+def test_dimension_mismatch_between_model_and_test_data():
+    X, Y = _data(23, n=40, d=2)
+    model = kd.fit_mmddual(X, Y, learn=False, number_bandwidths=3)
+    X5, Y5 = _data(24, n=40, d=5)
+    with pytest.raises(ValueError, match="feature dimensions"):
+        kd.test_mmddual(model, X5, Y5)
+    hm = kd.fit_hsicdual(X, Y[:, :1], learn=False, number_bandwidths=3)
+    with pytest.raises(ValueError, match="feature dimensions"):
+        kd.test_hsicdual(hm, X, Y)          # Y has 2 columns, trained with 1
+
+
+def test_relative_ridge_is_scale_free_and_reg_must_be_finite():
+    X, Y = _data(25, n=60, shift=0.4)
+    a = kd.fit_mmddual(X, Y, learn=False, number_bandwidths=3, relative_reg=True, reg=1e-3, seed=1)
+    # rescaling the data together with the bandwidths rescales every kernel statistic by nothing (kernels are scale
+    # equivariant), so T is unchanged; a relative ridge keeps it that way for any ridge size
+    bw = [[b for b in a.bandwidths[:3]], [b for b in a.bandwidths[3:]]]
+    b = kd.fit_mmddual(7 * X, 7 * Y, bandwidths=[[7 * v for v in g] for g in bw], learn=False,
+                       relative_reg=True, reg=1e-3, seed=1)
+    assert a.info["T_train"] == pytest.approx(b.info["T_train"], rel=1e-8)
+    with pytest.raises(ValueError, match="finite"):
+        kd.fit_mmddual(X, Y, learn=False, reg=np.inf)

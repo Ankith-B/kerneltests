@@ -83,12 +83,17 @@ def _U(xp, H):
     return xp.sum(H, axis=(1, 2)) / (n * (n - 1))
 
 
-def _sigma(xp, H0, reg):
-    """Paper Eq. 3: n^2 C(n,2)^-2 sum_{i<j} h_a h_b, plus ``reg`` I."""
+def _sigma(xp, H0, reg, relative=False):
+    """Paper Eq. 3: n^2 C(n,2)^-2 sum_{i<j} h_a h_b, plus a ridge.
+
+    The ridge is ``reg * I`` (the reference's absolute 1e-8) or, with ``relative=True``,
+    ``reg * trace(Sigma)/c * I`` so that it scales with the kernels' variance.
+    """
     c, n, _ = H0.shape
     M = H0.reshape(c, -1)
-    S = 0.5 * (M @ M.T)  # sum over i<j (h is symmetric with zero diagonal)
-    return (n ** 2 / math.comb(n, 2) ** 2) * S + reg * xp.eye(c)
+    S = (n ** 2 / math.comb(n, 2) ** 2) * 0.5 * (M @ M.T)  # sum over i<j (h symmetric, zero diagonal)
+    ridge = reg * (xp.trace(S) / c) if relative else reg
+    return S + ridge * xp.eye(c)
 
 
 def _inv_sqrt(S):
@@ -107,7 +112,12 @@ def _sgn(a):
 # bandwidth initialisation
 # ----------------------------------------------------------------------------------------------
 def _init_bandwidths(D, number, how):
+    pos = D[D > 0]
+    if pos.size == 0:
+        raise ValueError("all pairwise distances are zero (constant data); cannot choose bandwidths")
     med = float(np.median(D))
+    if med <= 0:      # more than half of all pairwise distances are 0 (e.g. binary data): use the positive ones
+        med = float(np.median(pos))
     if how == "agg":
         return np.array([2.0 ** (-(number - 1) / 2 + i) * med for i in range(number)])
     if how == "fuse":
@@ -132,6 +142,8 @@ class DualModel:
     F: np.ndarray                     # (c,) in {-1, +1}: sgn(L U_train)
     U: np.ndarray                     # (c,) training U-statistics
     reg: float
+    relative_reg: bool = False
+    dims: Tuple[int, ...] = ()        # feature dimensions seen in training (checked at test time)
     info: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -152,6 +164,12 @@ def _pos_int(name, v, minimum=1):
     return int(v)
 
 
+def _check_seed(seed):
+    if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)) or seed < 0:
+        raise ValueError("seed must be a non-negative int")
+    return int(seed)
+
+
 def _check_common(kernels, number_bandwidths, init, reg, alpha=None):
     kernels = (kernels,) if isinstance(kernels, str) else tuple(kernels)
     if not kernels or any(k not in KERNELS for k in kernels):
@@ -168,8 +186,8 @@ def _check_common(kernels, number_bandwidths, init, reg, alpha=None):
     init = (init,) * len(kernels) if isinstance(init, str) else tuple(init)
     if len(init) != len(kernels) or any(i not in INITS for i in init):
         raise ValueError(f"init must be one of {INITS}, one per kernel")
-    if not (np.isscalar(reg) and reg > 0):
-        raise ValueError("reg must be a positive number")
+    if not (np.isscalar(reg) and np.isfinite(reg) and reg > 0):
+        raise ValueError("reg must be a positive finite number")
     if alpha is not None and not 0 < alpha < 1:
         raise ValueError("alpha must be in (0, 1)")
     return kernels, number_bandwidths, init
@@ -178,7 +196,7 @@ def _check_common(kernels, number_bandwidths, init, reg, alpha=None):
 # ----------------------------------------------------------------------------------------------
 # training (optional JAX)
 # ----------------------------------------------------------------------------------------------
-def _learn_logbw(problem, names, logbw0, D, n_units, epochs, batch_size, lr, reg, rs):
+def _learn_logbw(problem, names, logbw0, D, n_units, epochs, batch_size, lr, reg, rs, relative=False):
     """Adam on the log-bandwidths, maximising T on random mini-batches (paper Eq. 5).
 
     ``n_units``: samples per group (mmd) or paired rows (hsic).
@@ -203,7 +221,7 @@ def _learn_logbw(problem, names, logbw0, D, n_units, epochs, batch_size, lr, reg
             H = _stack_hsic(jnp, Ds[0], Ds[1], names, bw, n_pairs)
             H0 = _stack_hsic(jnp, Dn[0], Dn[1], names, bw, n_pairs)
         U = _U(jnp, H)
-        S = _sigma(jnp, H0, reg)
+        S = _sigma(jnp, H0, reg, relative)
         return n_pairs ** 2 * U @ jnp.linalg.solve(S, U)
 
     vg = jax.jit(jax.value_and_grad(lambda p, Ds, Dn: -stat(p, Ds, Dn)))
@@ -280,7 +298,8 @@ def _initial_kernels(problem, kernels, number_bandwidths, init, bandwidths, D):
 
 
 def _fit_problem(problem, A, B_, kernels, number_bandwidths, init, bandwidths, learn, epochs, batch_size,
-                 learning_rate, reg, seed):
+                 learning_rate, reg, seed, relative_reg=False):
+    seed = _check_seed(seed)
     ss = np.random.SeedSequence(seed)
     rs_train, rs_null = (np.random.RandomState(int(s.generate_state(1)[0])) for s in ss.spawn(2))
     if problem == "mmd":
@@ -294,19 +313,24 @@ def _fit_problem(problem, A, B_, kernels, number_bandwidths, init, bandwidths, l
         D = (cdist(A, A), cdist(B_, B_))
         n_units = 2 * n
     names, bws0 = _initial_kernels(problem, kernels, number_bandwidths, init, bandwidths, D)
+    if len(names) > math.comb(n, 2):
+        raise ValueError(f"{len(names)} kernels but only {math.comb(n, 2)} pairs: the covariance of the "
+                         "kernel statistics would be singular; use fewer kernels or more training data")
     info: Dict[str, Any] = {"learned": False}
     bws = bws0
     if learn:
         bws = np.exp(_learn_logbw(problem, names, np.log(bws0), D, n_units, epochs, batch_size,
-                                  learning_rate, reg, rs_train))
+                                  learning_rate, reg, rs_train, relative_reg))
         info.update(learned=True, bandwidths_initial=bws0)
     H = _train_stack(problem, names, bws, D, n)
     H0 = _train_stack(problem, names, bws, _null_D(problem, D, n, rs_null), n)
     U = _U(np, H)
-    L = _inv_sqrt(_sigma(np, H0, reg))
+    L = _inv_sqrt(_sigma(np, H0, reg, relative_reg))
     F = _sgn(L @ U)
     info["T_train"] = float(n ** 2 * np.sum((L @ U) ** 2))
-    return DualModel(problem=problem, names=names, bandwidths=bws, L=L, F=F, U=U, reg=reg, info=info)
+    dims = (A.shape[1],) if problem == "mmd" else (A.shape[1], B_.shape[1])
+    return DualModel(problem=problem, names=names, bandwidths=bws, L=L, F=F, U=U, reg=reg,
+                     relative_reg=relative_reg, dims=dims, info=info)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -314,7 +338,7 @@ def _fit_problem(problem, A, B_, kernels, number_bandwidths, init, bandwidths, l
 # ----------------------------------------------------------------------------------------------
 def fit_mmddual(X_train, Y_train, kernels=("gaussian", "laplacian"), number_bandwidths=10,
                 init=None, bandwidths=None, learn=True, epochs=1000, batch_size=100,
-                learning_rate=5e-4, reg=1e-8, seed=42) -> DualModel:
+                learning_rate=5e-4, reg=1e-8, seed=42, relative_reg=False) -> DualModel:
     """Training phase of MMD-DUAL on equally sized training samples (``learn=True`` needs JAX)."""
     X = _as_float_2d("X_train", X_train); Y = _as_float_2d("Y_train", Y_train)
     if X.shape != Y.shape:
@@ -327,12 +351,12 @@ def fit_mmddual(X_train, Y_train, kernels=("gaussian", "laplacian"), number_band
     if not learning_rate > 0:
         raise ValueError("learning_rate must be positive")
     return _fit_problem("mmd", X, Y, kernels, nb, init, bandwidths, learn, epochs, batch_size,
-                        learning_rate, reg, seed)
+                        learning_rate, reg, seed, relative_reg)
 
 
 def fit_hsicdual(X_train, Y_train, kernels=("gaussian", "laplacian"), number_bandwidths=10,
                  init=None, bandwidths=None, learn=True, epochs=1000, batch_size=100,
-                 learning_rate=5e-4, reg=1e-8, seed=42) -> DualModel:
+                 learning_rate=5e-4, reg=1e-8, seed=42, relative_reg=False) -> DualModel:
     """Training phase of HSIC-DUAL on paired training samples (rows of X_train and Y_train)."""
     X = _as_float_2d("X_train", X_train); Y = _as_float_2d("Y_train", Y_train)
     if X.shape[0] != Y.shape[0]:
@@ -344,7 +368,7 @@ def fit_hsicdual(X_train, Y_train, kernels=("gaussian", "laplacian"), number_ban
     if not learning_rate > 0:
         raise ValueError("learning_rate must be positive")
     return _fit_problem("hsic", X, Y, kernels, nb, init, bandwidths, learn, epochs, batch_size,
-                        learning_rate, reg, seed)
+                        learning_rate, reg, seed, relative_reg)
 
 
 def _test(model: DualModel, A, B_, alpha, n_bootstrap, seed, covariance, return_details):
@@ -353,6 +377,10 @@ def _test(model: DualModel, A, B_, alpha, n_bootstrap, seed, covariance, return_
     if not 0 < alpha < 1:
         raise ValueError("alpha must be in (0, 1)")
     Bn = _pos_int("n_bootstrap", n_bootstrap)
+    seed = _check_seed(seed)
+    if model.dims and (A.shape[1],) + ((B_.shape[1],) if model.problem == "hsic" else ()) != model.dims:
+        raise ValueError(f"test data has feature dimensions {(A.shape[1], B_.shape[1])[:len(model.dims)]} but the "
+                         f"model was trained on {model.dims}")
     ss = np.random.SeedSequence(seed)
     rs_eps, rs_null = (np.random.RandomState(int(s.generate_state(1)[0])) for s in ss.spawn(2))
     if model.problem == "mmd":
@@ -378,7 +406,8 @@ def _test(model: DualModel, A, B_, alpha, n_bootstrap, seed, covariance, return_
         L = model.L
     else:
         Dn = _null_D(model.problem, D, n, rs_null)
-        L = _inv_sqrt(_sigma(np, _train_stack(model.problem, model.names, model.bandwidths, Dn, n), model.reg))
+        L = _inv_sqrt(_sigma(np, _train_stack(model.problem, model.names, model.bandwidths, Dn, n), model.reg,
+                              model.relative_reg))
     half, half_b = L @ U, L @ Ub
     F = (_sgn(half) == model.F)
     Fb = (_sgn(half_b) == model.F[:, None])
@@ -432,6 +461,7 @@ def mmddual(X, Y, alpha=0.05, train_fraction=0.5, n_bootstrap=1000, covariance="
     X = _as_float_2d("X", X); Y = _as_float_2d("Y", Y)
     if X.shape != Y.shape:
         raise ValueError("MMD-DUAL needs X and Y of the same shape")
+    seed = _check_seed(seed)
     tr, te = _split(X.shape[0], train_fraction, seed)
     model = fit_mmddual(X[tr], Y[tr], seed=seed, **fit_kwargs)
     return test_mmddual(model, X[te], Y[te], alpha=alpha, n_bootstrap=n_bootstrap, seed=seed + 1,
@@ -440,10 +470,15 @@ def mmddual(X, Y, alpha=0.05, train_fraction=0.5, n_bootstrap=1000, covariance="
 
 def hsicdual(X, Y, alpha=0.05, train_fraction=0.5, n_bootstrap=1000, covariance="train", seed=42,
              return_details=False, **fit_kwargs):
-    """HSIC-DUAL independence test on paired samples (rows of X and Y)."""
+    """HSIC-DUAL independence test on paired samples (rows of X and Y).
+
+    Each split uses ``2 * (rows // 2)`` rows: with an odd number of rows the last one is dropped.
+    A user-supplied ``bandwidths`` list is used for both the X and the Y kernel of each type.
+    """
     X = _as_float_2d("X", X); Y = _as_float_2d("Y", Y)
     if X.shape[0] != Y.shape[0]:
         raise ValueError("HSIC-DUAL needs X and Y with the same number of rows")
+    seed = _check_seed(seed)
     tr, te = _split(X.shape[0], train_fraction, seed)
     model = fit_hsicdual(X[tr], Y[tr], seed=seed, **fit_kwargs)
     return test_hsicdual(model, X[te], Y[te], alpha=alpha, n_bootstrap=n_bootstrap, seed=seed + 1,

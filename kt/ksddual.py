@@ -27,7 +27,7 @@ from typing import Any, Dict
 import numpy as np
 from scipy.spatial.distance import pdist
 
-from .dual import DualModel, _inv_sqrt, _pos_int, _sgn, _sigma, _U, _as_float_2d
+from .dual import DualModel, _check_seed, _inv_sqrt, _pos_int, _sgn, _sigma, _U, _as_float_2d
 
 BETA = 0.5
 
@@ -113,7 +113,7 @@ def fit_ksddual(X_train, score_train, number_bandwidths=10, bandwidths=None, lea
         bws0 = np.asarray(bandwidths, dtype=float).ravel()
         if bws0.size == 0 or not np.all(np.isfinite(bws0)) or not np.all(bws0 > 0):
             raise ValueError("bandwidths must be a non-empty 1-D array of positive finite values")
-    rs = np.random.RandomState(seed)
+    rs = np.random.RandomState(_check_seed(seed))
     info: Dict[str, Any] = {"learned": False, "experimental": True}
     bws = bws0
     if learn:
@@ -126,7 +126,7 @@ def fit_ksddual(X_train, score_train, number_bandwidths=10, bandwidths=None, lea
     L = _inv_sqrt(_sigma(np, H, reg))
     info["T_train"] = float(n ** 2 * np.sum((L @ U) ** 2))
     return DualModel(problem="ksd", names=tuple("imq" for _ in bws), bandwidths=bws, L=L, F=_sgn(L @ U),
-                     U=U, reg=reg, info=info)
+                     U=U, reg=reg, dims=(X.shape[1],), info=info)
 
 
 def test_ksddual(model: DualModel, X_test, score_test, alpha=0.05, n_bootstrap=1000, seed=42,
@@ -140,6 +140,9 @@ def test_ksddual(model: DualModel, X_test, score_test, alpha=0.05, n_bootstrap=1
     if not 0 < alpha < 1:
         raise ValueError("alpha must be in (0, 1)")
     Bn = _pos_int("n_bootstrap", n_bootstrap)
+    seed = _check_seed(seed)
+    if model.dims and X.shape[1] != model.dims[0]:
+        raise ValueError(f"test data has {X.shape[1]} features but the model was trained on {model.dims[0]}")
     n = X.shape[0]
     if n < 2:
         raise ValueError("too few test samples")
@@ -172,6 +175,7 @@ def ksddual(X, score_X, alpha=0.05, train_fraction=0.5, n_bootstrap=1000, seed=4
         raise ValueError("X and score_X must have the same shape")
     if not 0 < train_fraction < 1:
         raise ValueError("train_fraction must be in (0, 1)")
+    seed = _check_seed(seed)
     perm = np.random.RandomState(seed).permutation(X.shape[0])
     k = int(round(X.shape[0] * train_fraction))
     tr, te = perm[:k], perm[k:]

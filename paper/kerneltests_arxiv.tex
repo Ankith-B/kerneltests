@@ -95,7 +95,7 @@ with Python 3.9--3.13. The tests check power against clear alternatives, Type~I 
 input validation and regression tests for each fixed defect.
 
 \paragraph{Defects found in the reference implementations.}\label{sec:bugs}
-Comparing against, reading and running the reference code exposed five defects, all fixed here; defects (i), (iii) and (iv) have regression tests, while (ii) and (v) do not yet.\todo{add regression tests for (ii) and (v).}
+Comparing against, reading and running the reference code exposed five defects, all fixed here, each with a regression test and each demonstrated on the pinned reference (\texttt{experiments/parity/check\_reference\_defects.log} and the other parity logs):
 \begin{enumerate}
 \item \textbf{MMDAgg} (\texttt{mmdagg/np.py}, line 352) indexes \texttt{p\_vals[i]} where \texttt{p\_vals[idx]} is
   intended, so with the default \texttt{laplace\_gaussian} kernel the reported Gaussian-kernel $p$-values duplicate

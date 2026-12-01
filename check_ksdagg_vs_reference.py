@@ -1,5 +1,6 @@
+import os
 import numpy as np, importlib.util
-spec = importlib.util.spec_from_file_location("refksd", "/home/claude/ref_ksdagg/ksdagg/np.py")
+spec = importlib.util.spec_from_file_location("refksd", os.path.join(os.environ.get("REF_KSDAGG", "/home/claude/ref_ksdagg"), "ksdagg/np.py"))
 refm = importlib.util.module_from_spec(spec); spec.loader.exec_module(refm)
 from kt.ksdagg import ksdagg as mine
 rng = np.random.default_rng(1); mism = cases = nbug = 0

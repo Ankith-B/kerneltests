@@ -1,19 +1,26 @@
-# Where each number in `kerneltests_arxiv.tex` comes from
+# Where each number in `kerneltests_arxiv.tex` comes from, and whether it was re-verified
 
-| Claim in paper | Source | Re-verified in this revision? |
+Re-verification means: re-executed in this repository's current state, with the log committed. Logs: `experiments/parity/`
+(pinned reference commits in `REFERENCES.md`, generated `SUMMARY.md` quotes the logs).
+
+| Claim | Source | Re-verified |
 |---|---|---|
-| 175 tests (1 skipped without JAX), 97.5% coverage | `pytest --cov=kt --cov-config=.coveragerc` (Python 3.13, no JAX) | **Yes** (ran it) |
-| 302 parity configurations (152+30+80+40) | `check_*.py`, `test_vs_reference.py`, earlier draft | **No.** Scripts import the reference repos from `/home/claude/ref_*`, which do not exist here |
-| MMD-FUSE parity 1.5e-11 | `check_mmdfuse_vs_reference.py`, earlier draft | **No** (same reason) |
-| 1.91x / 1.92x `fast=True` vs `fast=False`, same decisions | re-measured, d=10, B1=B2=500, n=500 and 1000 | **Yes** |
-| JAX table (4.3x, 2.8x, ...) | `experiments/jax_backend/results.md` | No (JAX not installed here; 2-vCPU VM numbers) |
-| Level and power tables | `experiments/level_power/results.md` and CSVs | Transcribed and cross-checked against the markdown; not re-run (about 50 min each) |
-| hyppo timings and ratios | `experiments/comparison/timing.csv` (ratios computed from it) | Not re-run |
-| hyppo power/level | `experiments/comparison/power.csv` | Not re-run |
-| Five reference defects | `UPSTREAM_ISSUES.md`, `docs/verification.md` | Not re-run against the reference |
+| MMDAgg 152 cases, bit-identical, max difference 0 (fast=False) | `experiments/parity/check_mmdagg_full.log` | **Yes** |
+| 24 further MMDAgg, 30 KSDAgg, 80 AggInc cases, no mismatch at 1e-10 | `experiments/parity/*.log` | **Yes** |
+| MMD-FUSE 40 cases, max relative difference 1.3e-10 | `check_mmdfuse_vs_reference.log` | **Yes** (the earlier 1.5e-11 was wrong) |
+| JAX backend vs NumPy, 152 cases, max 1.3e-11 | `check_jax_backend.log` | **Yes** |
+| 302 = 152 + 30 + 80 + 40 | sum of the above | **Yes** |
+| Defects (i)-(v) | (i) `check_bug_and_level.log`, (ii) `check_ksdagg_vs_reference.log`, (iii)-(v) `check_reference_defects.log` | **Yes**, each demonstrated on the pinned reference |
+| Defect (v) memory: reference 1485 MB vs kt 261 MB at n=1000 | `check_reference_defects.log` | **Yes** (one run; RSS depends on the machine) |
+| Fast path vs reference: 2.8x, 2.6x, 2.2x at n=500, 1000, 2000; decisions 40/40, statistics within 1.6e-12 | `bench_fast.log` | **Yes**, one 4-core machine while another job was running |
+| JAX timing table (4.3x, 2.8x, ...) | `experiments/jax_backend/results.md` | No (original machine) |
+| MMD-DUAL vs the authors' package | `dual_parity.log` | **Yes**, all checks pass; documented differences in the paper |
+| HSIC-DUAL | definitional oracle tests, exactness scripts | No reference available |
+| Level and power tables for the older tests (n = 100, 500) | `experiments/level_power/results.md` | Transcribed, not re-run (about 50 minutes each) |
+| hyppo comparison | `experiments/comparison/` | Not re-run |
+| DUAL and KSD-DUAL tables | `experiments/dual/results_v2.csv` via `paper/make_tables.py` | Generated from the CSV; study in progress when this was written |
+| Test count and coverage | `pytest` output of the final run (see CHANGELOG / paper text) | Re-run |
 
-Citations checked on the web: hyppo (arXiv:1907.02088) and Liu et al. (ICML 2020, PMLR 119:6316-6326).
-Not web-checked (written from memory; verify before submitting): Gretton 2005, Gretton 2012, Chwialkowski 2016,
-Liu-Lee-Jordan 2016, and the three Schrab et al. entries and Biggs et al. as copied from the README/earlier draft.
-
-Update: an independent check (arXiv pages, search snippets) found no errors in the bibliography. Not checked at the source: NeurIPS/ICML/JMLR page numbers (those hosts were unreachable) and the Chwialkowski 2016 page range (omitted).
+Citations: every entry was checked against arXiv pages or search snippets by independent agents; NeurIPS/ICML/JMLR page
+numbers were not checked at the source (those hosts were unreachable). Rabanser et al. and Bi\'nkowski et al. were checked on arXiv.
+Upstream issues (mmdagg, ksdagg, agginc, issue 1 each): read on 2026-12-01, all open, no replies, no linked pull requests.

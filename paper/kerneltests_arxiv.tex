@@ -22,10 +22,10 @@ Aggregated kernel tests---MMDAgg, MMD-FUSE, KSDAgg, the linear-time incomplete-U
 (MMDAggInc, KSDAggInc, HSICAggInc) and, new in this version, the learned-kernel DUAL tests (MMD-DUAL, HSIC-DUAL)---adapt to unknown smoothness without data splitting, but their reference
 implementations live in separate single-paper repositories with different interfaces and no automated tests.
 \kt{} (import name \texttt{kt}) puts eight of these tests behind three entry points for two-sample, independence and
-goodness-of-fit testing. In the author's parity runs (302 configurations, not re-run for this revision) the NumPy ports of the
-Schrab et al.\ tests reproduce the reference outputs for a fixed seed (decisions, statistics, quantiles and $p$-values) with \texttt{fast=False}; MMD-FUSE matches
-its JAX reference given the reference's permutations. The DUAL ports are re-implementations whose comparison with the authors' code is still pending. Using the reference code exposed five defects, which \kt{} fixes. For equal sample sizes the MMDAgg wild bootstrap can be evaluated with an $n\times n$ rather than a
-$2n\times 2n$ matrix, which gives a $1.9\times$ speed-up on our machine with unchanged decisions and an optional
+goodness-of-fit testing. In 302 parity configurations, re-run for this version against pinned reference commits (logs in the repository), the NumPy ports of the
+Schrab et al.\ tests reproduce the reference outputs for a fixed seed (decisions, statistics, quantiles and $p$-values; bit-identical for MMDAgg with \texttt{fast=False}); MMD-FUSE matches
+its JAX reference to $1.3\times10^{-10}$ given the reference's permutations. MMD-DUAL is checked against the authors' package, which exposed an inconsistency between its training-time and test-time estimators. Using the reference code exposed five defects, which \kt{} fixes. For equal sample sizes the MMDAgg wild bootstrap can be evaluated with an $n\times n$ rather than a
+$2n\times 2n$ matrix, which makes the default path $2.2$--$2.8\times$ faster than the reference with unchanged decisions and an optional
 JAX backend gave a further $1.1$--$2.8\times$ in one benchmark. We report Type~I error and power studies for five of the eight tests,
 and a comparison with \texttt{hyppo}: aggregation buys power against one fine-scale alternative, while \texttt{hyppo} (which uses a $\chi^2$ approximation by default) is several times faster; that gap reflects the algorithms, not the implementations. The statistical methods are not new; this paper documents a
 software and verification contribution.
@@ -49,8 +49,7 @@ The authors of these methods released MIT-licensed reference code, one repositor
 suite, input checks implemented as \texttt{assert}, and a different calling convention in each. A practitioner who
 wants a two-sample, an independence and a goodness-of-fit test must learn three interfaces. \kt{} is a single
 library that (i) exposes the tests behind one API, (ii) verifies each port against its reference, and (iii) is
-tested continuously. \todo{one or two sentences on applications with citations, e.g.\ distribution-shift detection
-and evaluating generative models.}
+tested continuously. Typical uses include detecting dataset shift between training and deployment data \citep{rabanser2018} and evaluating generative models by comparing their samples with real data \citep{binkowski2018,sutherland2017}.
 
 \paragraph{Contributions.} Beyond the code, the contributions are modest and we list them so the reader can weigh
 them: (1) the unified API and test suite; (2) a documented parity-checking methodology (Section~\ref{sec:verification});
@@ -86,10 +85,9 @@ compared directly (relative tolerance $10^{-10}$). Contributions must keep this 
 $\times$ 4 weightings $\times$ odd/even bandwidth counts, with both the wild-bootstrap and permutation paths);
 KSDAgg, 30; the incomplete-U-statistic tests, 80. MMD-FUSE's reference draws permutations with JAX's generator,
 which NumPy cannot reproduce, so the reference's permutations were passed to the port; across 40 configurations the
-results agree to a relative error of $1.5\times10^{-11}$. The JAX backend agrees with the NumPy path on all 152
+results agree to a relative difference of at most $1.3\times10^{-10}$. The JAX backend agrees with the NumPy path on all 152
 MMDAgg configurations. This gives $152+30+80+40=302$ parity configurations (the JAX comparison re-uses the 152
-MMDAgg ones). \todo{the parity scripts currently load the references from hard-coded local paths; make the path
-configurable and document how to fetch the reference commits, so that readers can rerun them.}
+MMDAgg ones). All of these were \emph{re-run for this version} against pinned reference commits (all four repositories had a single tip dated 2024-05-31), with logs, hashes and a one-command re-run in \texttt{experiments/parity/}. Results: MMDAgg with \texttt{fast=False}, 152 of 152 cases bit-identical (maximum difference 0); 24 further MMDAgg cases, 30 KSDAgg and 80 AggInc cases with no mismatch at relative tolerance $10^{-10}$; MMD-FUSE 40 cases, maximum $1.3\times10^{-10}$; JAX against NumPy 152 cases, maximum $1.3\times10^{-11}$. This is evidence that can be checked by anyone: the logs record the commit hashes and the scripts read the reference location from environment variables.
 
 \paragraph{Test suite.} The repository has 175 tests (one skipped when JAX is absent), 97.5\% line coverage on the
 NumPy modules (JAX has a separate coverage configuration), and continuous integration on Linux, macOS and Windows
@@ -108,12 +106,12 @@ Comparing against, reading and running the reference code exposed five defects, 
 \item \textbf{AggInc} calls \texttt{warnings.warn} without importing \texttt{warnings}, so non-default
   \texttt{number\_bandwidths} (HSIC) or \texttt{hsic\_collection\_parameters} (MMD/KSD) raise \texttt{NameError}.
 \item \textbf{AggInc}'s HSIC bandwidth check tests \texttt{bandwidths[0]} twice and never \texttt{bandwidths[1]},
-  so an empty second list passes.
+  so an empty second list passes the check and the call fails later with an unrelated reshape error (demonstrated on the pinned reference).
 \item \textbf{AggInc}'s \texttt{batch\_size="auto"} divides available memory by the size of a small array, which
-  always yields a single batch; at $n=2000$, $d=10$ it attempted about 9\,GB and the process was killed. \kt{} caps
+  always yields a single batch; at $n=2000$, $d=10$ it attempted about 9\,GB and the process was killed; in a smaller measured run ($n=1000$) the reference peaked at 1485\,MB against 261\,MB for \kt{} with the same decision. \kt{} caps
   a batch at about 256\,MB, which does not change any result.
 \end{enumerate}
-Issues for (i)--(v) have been opened upstream (\texttt{antoninschrab/mmdagg}, \texttt{ksdagg} and \texttt{agginc}, issue~1 in each, October 2026). \todo{confirm the links and add any maintainer response; no fix has been merged upstream as far as we know.}
+Issues for (i)--(v) have been opened upstream (\texttt{antoninschrab/mmdagg}, \texttt{ksdagg} and \texttt{agginc}, issue~1 in each, October 2026). As of 1 December 2026 all three issues are open, have no replies and no linked pull request.
 
 \section{Performance}\label{sec:performance}
 For equal sample sizes the wild-bootstrap statistic is $r^\top K r$ with $r=(\epsilon,-\epsilon)$ and
@@ -293,6 +291,7 @@ null resample for $\Sigma$ & with replacement (Sec.~4) & random permutation of p
 scale of $\Sigma$ & $n^2/\binom n2^2$ & same with $N=2n$ (factor $((n-1)/(2n-1))^2$) & paper's\\
 threshold / $p$-value & finite-sample quantile (Eq.~10) & $\#\{T_b>T\}/B$, no $+1$ & Eq.~10\\
 $\operatorname{sgn}(0)$ & $+1$ & $0$ (\texttt{torch.sign}) & $+1$\\
+training-time $U$ & unbiased (Eq.~1) & biased (cross term$/nm$) & unbiased\\
 bandwidths & raw parameters & raw parameters & log-space\\
 \bottomrule
 \end{tabular}
@@ -301,8 +300,7 @@ bandwidths & raw parameters & raw parameters & log-space\\
 The released package's $p=\#\{T_b>T\}/B$ is not conservative in general: rejecting when $p<\alpha$ has size $\lceil\alpha B\rceil/(B+1)$, which exceeds $\alpha$ when $\alpha B$ is not an integer. Its use of \texttt{np.float\_}
 also fails on NumPy~2.0 and later. \todo{share these differences with the DUAL authors and update this paragraph with their response.}
 
-\paragraph{Parity with the authors' code.} \todo{\texttt{check\_dual\_vs\_reference.py} feeds the same random draws to the released package and compares bandwidths, $U$, $\Sigma$ (up to the scale factor),
-signs, bootstrap statistics and $p$-values; it has been written but not yet run to completion. Insert its result here, or remove this paragraph.}
+\paragraph{Parity with the authors' code.} \texttt{check\_dual\_vs\_reference.py} runs the authors' package (commit \texttt{ba4aeff}) with our random draws injected. (A) The $h$-matrices and $U$-statistics agree with the reference's functions to $\sim10^{-16}$ in float64. (B) $\Sigma$ agrees with Eq.~3 to $\sim7\times10^{-8}$ when the reference is fed float64 inputs; its default float32 pipeline agrees only to $10^{-4}$--$6\times10^{-4}$ because it sums $\sim n^2$ products in float32. (D) With identical training outputs and bootstrap signs fed to both implementations, the test statistics agree to $10^{-5}$ or better in all six cases, and the bootstrap quantiles and $p$-values agree. (C) The check also exposed a difference inside the reference: its training-time $U$ (which fixes $F_{\mathrm{tr}}$ and the training objective) divides the off-diagonal cross-term sum by $nm$ rather than $n(n-1)$, so it is biased relative to its own test-time $U$ and to Eq.~1 of the paper. The discrepancy equals $2S/(n(n-1))-2S/n^2$ to $10^{-6}$ (verified), and flips some signs of $F_{\mathrm{tr}}$ in 3 of 6 cases; \kt{} follows the paper in both phases. In float32 the reference's $L$ is unreliable when $\Sigma$ is ill-conditioned (condition numbers above $10^{6}$ occur with 12 kernels). The log is \texttt{experiments/parity/dual\_parity.log}. \todo{share (C) with the DUAL authors.}
 
 \paragraph{Results.} \input{tables_dual.tex}
 \todo{discussion of the two-sample and independence results, written once the studies are complete (do not claim an advantage unless the tables show it).}
@@ -322,24 +320,23 @@ Learned goodness-of-fit tests already exist: FSSD learns Stein features on a hel
 \item The statistical methods are the original authors'; this work adds engineering and verification, not new theory.
 \item KSD-DUAL is a prototype with no theory beyond asymptotic validity of the wild bootstrap; DUAL itself supports only Gaussian and Laplacian kernels here.
 \item DUAL requires equal sample sizes and spends half of the data on training; the baselines in our comparison see all of it.
-\item Parity claims depend on the reference commits at the time of testing and on scripts that are not yet
-  reproducible by third parties (Section~\ref{sec:verification}).
+\item Parity claims are tied to the pinned reference commits listed in the repository; a later change to a reference repository could alter them. HSIC-DUAL has no reference to compare against (its code was not public).
 \item MMD-FUSE has parity checks but no Type~I error or power study here. Its permutations come from NumPy, not
   JAX, so given a seed it does not reproduce the JAX reference's decisions, only its statistics for shared permutations.
 \item Level estimates at $n=500$ used $B=100$ and are conservative.
 \item All timings come from small shared virtual machines; GPU execution is untested.
 \item Integer validation is not uniform: some functions reject NumPy integer types for arguments such as
   \texttt{number\_bandwidths} (we found this while preparing this paper).
-\item No user-community evidence is available yet. \todo{downloads, dependents, external issues and pull requests, if any.}
+\item There is no evidence of a user community yet: no known external users, dependents or contributors, so claims about adoption cannot be made.
 \end{itemize}
 
 \section{Availability}
-Source: \todo{GitHub URL}; documentation: \todo{URL}; PyPI: \texttt{kerneltests}. License: MIT, with credit to the
+Source: \url{https://github.com/Ankith-B/kerneltests}; documentation: the MkDocs sources in the repository's \texttt{docs/} directory (no hosted site yet); PyPI: \texttt{kerneltests} (the release currently on PyPI, 0.0.1, predates the changes described here; a new release is pending). License: MIT, with credit to the
 authors of the reference implementations, whose permissive licensing made this work possible.
 
 \section*{Acknowledgments}
 We thank the authors of the reference implementations for releasing their code under an open licence.
-\todo{add acknowledgments for anyone who gave feedback, with their consent.}
+Any further acknowledgments will be added with the consent of the people named.
 
 \begin{thebibliography}{99}
 \bibitem[Albert et al.(2022)]{albert2022} M.~Albert, B.~Laurent, A.~Marrel, A.~Meynaoui. Adaptive test of independence based on HSIC measures. \emph{Annals of Statistics} 50(2):858--879, 2022.
@@ -358,6 +355,8 @@ We thank the authors of the reference implementations for releasing their code u
 \bibitem[Liu et al.(2020)]{liu2020learning} F.~Liu, W.~Xu, J.~Lu, G.~Zhang, A.~Gretton, D.~J. Sutherland. Learning deep kernels for non-parametric two-sample tests. \emph{ICML}, PMLR 119:6316--6326, 2020.
 \bibitem[Panda et al.(2019)]{panda2019hyppo} S.~Panda, S.~Palaniappan, J.~Xiong, E.~W. Bridgeford, R.~Mehta, C.~Shen, J.~T. Vogelstein. hyppo: a multivariate hypothesis testing Python package. arXiv:1907.02088, 2019 (latest revision 2024).
 \bibitem[Zhou et al.(2025)]{zhou2025dual} Z.~Zhou, X.~Tian, L.~Peng, C.~Lei, A.~Schrab, D.~J. Sutherland, F.~Liu. DUAL: learning diverse kernels for aggregated two-sample and independence testing. \emph{NeurIPS}, 2025. arXiv:2510.11140.
+\bibitem[Rabanser et al.(2018)]{rabanser2018} S.~Rabanser, S.~G{\"u}nnemann, Z.~C. Lipton. Failing loudly: an empirical study of methods for detecting dataset shift. arXiv:1810.11953, 2018.
+\bibitem[Bi{\'n}kowski et al.(2018)]{binkowski2018} M.~Bi{\'n}kowski, D.~J. Sutherland, M.~Arbel, A.~Gretton. Demystifying MMD GANs. arXiv:1801.01401, 2018.
 \bibitem[Schrab et al.(2022a)]{schrab2022ksdagg} A.~Schrab, B.~Guedj, A.~Gretton. KSD aggregated goodness-of-fit test. \emph{NeurIPS}, 2022.
 \bibitem[Schrab et al.(2022b)]{schrab2022agginc} A.~Schrab, I.~Kim, B.~Guedj, A.~Gretton. Efficient aggregated kernel tests using incomplete U-statistics. \emph{NeurIPS}, 2022.
 \bibitem[Schrab et al.(2023)]{schrab2023mmdagg} A.~Schrab, I.~Kim, M.~Albert, B.~Laurent, B.~Guedj, A.~Gretton. MMD aggregated two-sample test. \emph{JMLR} 24(194):1--81, 2023.

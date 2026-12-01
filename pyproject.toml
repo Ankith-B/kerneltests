@@ -8,6 +8,10 @@ license = {text = "MIT"}
 authors = [{name = "Ankith Burki"}]
 readme = "README.md"
 
+[project.urls]
+Homepage = "https://github.com/Ankith-B/kerneltests"
+Issues = "https://github.com/Ankith-B/kerneltests/issues"
+
 [project.optional-dependencies]
 test = ["pytest", "pytest-cov"]
 jax = ["jax>=0.4"]

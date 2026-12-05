@@ -4,7 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05
+
 ### Added
+- MMD-DUAL Mahalanobis kernel (`kernels=("gaussian", "mahalanobis")`, M = A'A learned jointly with the bandwidths).
+- KSD-DUAL `sampler=` option: null covariance and exact parametric calibration.
+- Exhaustive finite-sample size audit of the DUAL tests (`experiments/dual_validity/exact_audit.py`).
+- MMDAgg, KSDAgg and MMD-FUSE accept NumPy integers for integer arguments.
 - `experiments/parity/`: parity checks re-run against pinned reference commits (`run_all.sh`), logs, a generated `SUMMARY.md`, and a script that demonstrates the five reference defects (`check_reference_defects.py`). The parity scripts read the reference location from `REF_*` environment variables.
 - Regression tests for reference defects (ii) and (v).
 - `kt.dual`: MMD-DUAL and HSIC-DUAL (Zhou, Tian, Peng, Lei, Schrab, Sutherland, Liu; NeurIPS 2025), reachable as `kt.two_sample(..., method="mmddual")` and `kt.independence(..., method="hsicdual")`. Gaussian and Laplacian kernels, bandwidth learning with optional JAX, selection inference, wild bootstrap. Parity script against the authors' reference: `check_dual_vs_reference.py` (see `docs/dual.md` for its status).

@@ -86,3 +86,15 @@ def test_validation_agginc(args, kw):
 def test_validation_inc(kw):
     with pytest.raises(ValueError):
         inc("hsic" if "bandwidth" in kw else "mmd", X2, X2, **kw)
+
+
+def test_auto_batch_size_is_capped_regression_for_reference_oom():
+    """Reference defect (v): 'auto' made one batch of n_idx x B floats (~9 GB at n=2000). kt caps a batch near 256 MB."""
+    from kt.agginc import _auto_batch_size
+    n_idx = 380_000          # about the number of (i, j) index pairs at n=2000, R=200
+    B = 1000
+    bs = _auto_batch_size(n_idx, B, 0.8)
+    assert 1 <= bs < B
+    assert bs * n_idx * 8 <= 2 ** 28 + 8 * n_idx            # one e_i * e_j batch stays within ~256 MB
+    assert B * n_idx * 8 > 2 ** 31                          # the reference's single batch would exceed 2 GB
+    assert _auto_batch_size(10, 50, 0.8) == 50                # small problems still use one batch

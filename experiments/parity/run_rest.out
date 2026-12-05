@@ -1,0 +1,24 @@
+== check_mmdagg_full
+152 cases (19 kernel options x 4 weightings x 2 bandwidth counts, both resampling schemes): mismatches = 0
+max relative difference in statistics and quantiles over all cases: 0.00e+00; bit-identical in 152 of 152 cases (fast=False)
+exit code 0
+== test_vs_reference
+Traceback (most recent call last):
+  File "/home/user/kerneltests/test_vs_reference.py", line 2, in <module>
+    import importlib.util; spec = importlib.util.spec_from_file_location("refnp", os.path.join(os.environ.get("REF_MMDAGG", "/home/claude/ref_mmdagg"), "mmdagg/np.py")); refnp = importlib.util.module_from_spec(spec); spec.loader.exec_module(refnp)
+                                                                                  ^^
+NameError: name 'os' is not defined. Did you forget to import 'os'?
+exit code 1
+== check_reference_defects
+(v) batch_size='auto': peak memory, reference vs kt (same data, n=1000, d=10, B1=B2=250, R=200)
+  ref: decision 0, peak RSS 1485 MB
+  kt: decision 0, peak RSS 261 MB
+  reference batch size on this machine = 168,685,731 columns, far above B = 500, i.e. a single batch of (len(ii) x 500) floats
+  peak memory ratio reference/kt = 5.7x; decisions equal: True
+exit code 0
+== bench_fast
+fast path: decisions agree 40/40; max relative diff of statistics 1.6e-12
+n=500: reference 0.64s, ours (fast) 0.23s, speedup 2.8x
+n=1000: reference 2.56s, ours (fast) 1.00s, speedup 2.6x
+n=2000: reference 10.54s, ours (fast) 4.78s, speedup 2.2x
+exit code 0

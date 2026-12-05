@@ -34,7 +34,9 @@ def two_sample(X, Y, method: str = "mmdagg", alpha: float = 0.05, **kwargs) -> T
 
     method: "mmdagg" (Schrab et al., JMLR 2023; quadratic time) or
             "mmdagginc" (Schrab et al., NeurIPS 2022; incomplete U-statistics, faster for large n) or
-            "mmdfuse" (Biggs, Schrab, Gretton, NeurIPS 2023; fused soft-max over kernels, permutations).
+            "mmdfuse" (Biggs, Schrab, Gretton, NeurIPS 2023; fused soft-max over kernels, permutations) or
+            "mmddual" (Zhou et al., NeurIPS 2025; learned diverse kernels with selection inference;
+            needs equal sample sizes, and JAX unless ``learn=False``).
     """
     if method == "mmdagg":
         from .mmdagg import mmdagg
@@ -45,24 +47,33 @@ def two_sample(X, Y, method: str = "mmdagg", alpha: float = 0.05, **kwargs) -> T
     if method == "mmdfuse":
         from .mmdfuse import mmdfuse
         return _run(mmdfuse, method, alpha, X, Y, **kwargs)
-    raise ValueError(f"unknown two-sample method {method!r}; available: 'mmdagg', 'mmdagginc', 'mmdfuse'")
+    if method == "mmddual":
+        from .dual import mmddual
+        return _run(mmddual, method, alpha, X, Y, **kwargs)
+    raise ValueError(f"unknown two-sample method {method!r}; available: 'mmdagg', 'mmdagginc', 'mmdfuse', 'mmddual'")
 
 
 def independence(X, Y, method: str = "hsicagginc", alpha: float = 0.05, **kwargs) -> TestResult:
     """Test H0: paired samples X[i], Y[i] come from independent variables.
 
-    method: "hsicagginc" (Schrab et al., NeurIPS 2022).
+    method: "hsicagginc" (Schrab et al., NeurIPS 2022) or
+            "hsicdual" (Zhou et al., NeurIPS 2025; learned diverse kernels with selection inference).
     """
     if method == "hsicagginc":
         from .agginc import agginc
         return _run(lambda *a, **k: agginc("hsic", *a, **k), method, alpha, X, Y, **kwargs)
-    raise ValueError(f"unknown independence method {method!r}; available: 'hsicagginc'")
+    if method == "hsicdual":
+        from .dual import hsicdual
+        return _run(hsicdual, method, alpha, X, Y, **kwargs)
+    raise ValueError(f"unknown independence method {method!r}; available: 'hsicagginc', 'hsicdual'")
 
 
 def goodness_of_fit(X, score_X, method: str = "ksdagg", alpha: float = 0.05, **kwargs) -> TestResult:
     """Test H0: X is drawn from the model whose score function values at X are ``score_X``.
 
-    method: "ksdagg" (Schrab, Guedj, Gretton, NeurIPS 2022) or "ksdagginc" (incomplete U-statistics).
+    method: "ksdagg" (Schrab, Guedj, Gretton, NeurIPS 2022), "ksdagginc" (incomplete U-statistics) or
+            "ksddual" (EXPERIMENTAL: DUAL-style learned bandwidths with selection inference; not in the
+            DUAL paper, see ``kt.ksddual``).
     """
     if method == "ksdagg":
         from .ksdagg import ksdagg
@@ -71,4 +82,7 @@ def goodness_of_fit(X, score_X, method: str = "ksdagg", alpha: float = 0.05, **k
     if method == "ksdagginc":
         from .agginc import agginc
         return _run(lambda *a, **k: agginc("ksd", *a, **k), method, alpha, X, score_X, **kwargs)
-    raise ValueError(f"unknown goodness-of-fit method {method!r}; available: 'ksdagg', 'ksdagginc'")
+    if method == "ksddual":
+        from .ksddual import ksddual
+        return _run(ksddual, method, alpha, np.asarray(X, dtype=float), score_X, **kwargs)
+    raise ValueError(f"unknown goodness-of-fit method {method!r}; available: 'ksdagg', 'ksdagginc', 'ksddual'")

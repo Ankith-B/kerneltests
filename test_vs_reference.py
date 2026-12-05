@@ -1,5 +1,6 @@
+import os
 import sys, time, numpy as np
-import importlib.util; spec = importlib.util.spec_from_file_location("refnp", "/home/claude/ref_mmdagg/mmdagg/np.py"); refnp = importlib.util.module_from_spec(spec); spec.loader.exec_module(refnp)
+import importlib.util; spec = importlib.util.spec_from_file_location("refnp", os.path.join(os.environ.get("REF_MMDAGG", "/home/claude/ref_mmdagg"), "mmdagg/np.py")); refnp = importlib.util.module_from_spec(spec); spec.loader.exec_module(refnp)
 ref = refnp.mmdagg
 from kt.mmdagg import mmdagg as mine
 rng = np.random.default_rng(0); mism = 0; cases = 0; t_ref = t_mine = 0

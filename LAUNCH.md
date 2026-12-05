@@ -26,11 +26,6 @@ These are the steps that turn the code into a JMLR MLOSS submission. They need y
    Better: set up PyPI "trusted publishing" from GitHub Actions so releases come from tagged commits.
 8. **Tag the release** `v0.1.0` on GitHub with release notes taken from CHANGELOG.md.
 
-## Week 1: engage the original author
-
-9. **File the three issues** in `UPSTREAM_ISSUES.md` on `antoninschrab/mmdagg`, `antoninschrab/ksdagg` and `antoninschrab/agginc`. Open a pull request with the fix for the one-line bugs (the `p_vals[idx]` indexing, the missing `import warnings`, the `bandwidths[1]` check). Merged PRs are public evidence of engagement.
-10. **Email Antonin Schrab** with the link: the five bugs, the exact-parity verification, and the question of whether he'd like to link the library from his repositories or advise on it. A link from the original READMEs is the single best source of early users.
-
 ## Months 1–6: users (the deciding factor for the MLOSS track)
 
 The track asks for "evidence of an active user community". Track these numbers from day one:
@@ -41,11 +36,10 @@ The track asks for "evidence of an active user community". Track these numbers f
 
 Ways to earn real users, roughly in order of effect:
 
-1. Get linked from the original method repositories (step 10).
-2. Write two or three tutorials on real problems: detecting distribution shift between training and deployment data, checking a generative model's samples against real data, testing independence of features. Post them where practitioners read (a blog, Towards Data Science, r/MachineLearning, relevant Discords).
-3. Answer existing questions on Stack Overflow and Cross Validated about two-sample, independence and goodness-of-fit tests in Python, pointing to the library where it genuinely fits.
-4. Present a lightning talk at a local Python or ML meetup, or submit a short talk to a SciPy, PyData or EuroSciPy conference.
-5. Respond to every issue quickly. Responsive maintenance is what turns first users into repeat users and contributors.
+1. Write two or three tutorials on real problems: detecting distribution shift between training and deployment data, checking a generative model's samples against real data, testing independence of features. Post them where practitioners read (a blog, Towards Data Science, r/MachineLearning, relevant Discords).
+2. Answer existing questions on Stack Overflow and Cross Validated about two-sample, independence and goodness-of-fit tests in Python, pointing to the library where it genuinely fits.
+3. Present a lightning talk at a local Python or ML meetup, or submit a short talk to a SciPy, PyData or EuroSciPy conference.
+4. Respond to every issue quickly. Responsive maintenance is what turns first users into repeat users and contributors.
 
 ## Submission (when the numbers justify it)
 

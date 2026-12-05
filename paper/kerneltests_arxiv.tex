@@ -90,7 +90,7 @@ MMDAgg ones). All of these were \emph{re-run for this version} against pinned re
 
 \paragraph{Test suite.} The repository has 241 tests (all pass; tests that need JAX are skipped when it is absent), with 97.3\% line coverage on the
 NumPy modules and 96.4\% when the JAX backend is included (separate coverage configurations; the learning code is excluded from the first), and continuous integration on Linux, macOS and Windows
-with Python 3.9--3.13 (CI configuration; the final run reported here was on Linux with Python 3.13). The tests check power against clear alternatives, Type~I error by Monte Carlo, determinism,
+with Python 3.9--3.13 (Python 3.9 on macOS and Windows only, as the current Linux runner image no longer provides it; CI configuration; the final run reported here was on Linux with Python 3.13). The tests check power against clear alternatives, Type~I error by Monte Carlo, determinism,
 input validation, literal definitional oracles for the DUAL statistics, and regression tests for each fixed defect.
 
 \paragraph{Defects found in the reference implementations.}\label{sec:bugs}
@@ -211,13 +211,12 @@ Problems (2S/Ind/GoF) & all three & all three & 2S, Ind & 2S\\
 Aggregated bandwidths & yes & no & no & no\\
 Linear-time variants & yes & no & no & no\\
 Automated tests / CI & yes / yes & yes / yes & partial / no & yes / legacy\\
-On PyPI & yes (0.0.1; see note) & yes & yes & no\\
+On PyPI & yes (0.1.0) & yes & yes & no\\
 License & MIT & MIT & GPL-3 & BSD-3\\
 \bottomrule
 \end{tabular}
 \caption{Feature comparison, assembled by the author from package metadata and sources
-(\texttt{experiments/comparison/results.md}). The \kt{} release on PyPI is version 0.0.1, which predates the
-latest input-validation fixes in the repository.}
+(\texttt{experiments/comparison/results.md}).}
 \end{table}
 \texttt{hyppo} \citep{panda2019hyppo} is the closest maintained library. By default it uses a $\chi^2$ approximation instead of resampling, which is faster than any resampling test
 (3.6--53$\times$ faster than \kt{} at default settings in our earlier timings, \texttt{experiments/comparison/timing.csv}) but is a different algorithm. To compare like with like we reran
@@ -328,7 +327,7 @@ So once it is calibrated correctly, a DUAL-style goodness-of-fit test is exact a
 \end{itemize}
 
 \section{Availability}
-Source: \url{https://github.com/Ankith-B/kerneltests}; documentation: the MkDocs sources in the repository's \texttt{docs/} directory (no hosted site yet); PyPI: \texttt{kerneltests} (the release currently on PyPI, 0.0.1, predates the changes described here; a new release is pending). License: MIT, with credit to the
+Source: \url{https://github.com/Ankith-B/kerneltests}; documentation: the MkDocs sources in the repository's \texttt{docs/} directory (no hosted site yet); PyPI: \texttt{kerneltests} 0.1.0, the version described here. License: MIT, with credit to the
 authors of the reference implementations, whose permissive licensing made this work possible.
 
 \section*{Acknowledgments}

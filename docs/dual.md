@@ -121,3 +121,8 @@ test-sized datasets simulated from the model. Given the training split, the obse
 under H0, so the level is exact in finite samples for any bandwidths, kernel count or ridge (Proposition in the paper).
 Without a sampler the test falls back to the wild bootstrap with an observed-data covariance, which is only asymptotic and
 failed badly in our study; it emits a warning. Results: `experiments/ksddual/results_param.md`.
+
+Results with a sampler (`experiments/ksddual/results_param.md`, R = 120): the configuration that rejected a true null 66.7% of
+the time with the wild bootstrap rejects 4.2% of the time with parametric calibration; all parametric variants have null rates
+0.033-0.067. Against parametric KSDAgg on the same test half: better under heavy tails (t5: 0.46 vs 0.28, p = 0.001), worse
+under a scale change (0.51 vs 0.78), equal under a mean shift. KSDAgg on all rows remains best under scale change and t5.

@@ -13,6 +13,11 @@ import numpy as np
 from scipy.spatial.distance import cdist
 from scipy.special import logsumexp
 
+
+def _is_int(v):
+    """True for Python and NumPy integers, False for bool (bool is an int subclass)."""
+    return isinstance(v, (int, np.integer)) and not isinstance(v, (bool, np.bool_))
+
 _L1 = ("laplace",) + tuple(f"matern_{i}.5_l1" for i in range(5))
 _L2 = ("imq", "rq", "gaussian") + tuple(f"matern_{i}.5_l2" for i in range(5))
 KERNELS = _L1 + _L2
@@ -89,9 +94,9 @@ def mmdfuse(X, Y, alpha=0.05, kernels=("laplace", "gaussian"), lambda_multiplier
         raise ValueError("alpha must be in (0, 1)")
     if not lambda_multiplier > 0:
         raise ValueError("lambda_multiplier must be positive")
-    if not (isinstance(number_bandwidths, int) and number_bandwidths > 1):
+    if not (_is_int(number_bandwidths) and number_bandwidths > 1):
         raise ValueError("number_bandwidths must be an int > 1")
-    if not (isinstance(number_permutations, int) and number_permutations > 0):
+    if not (_is_int(number_permutations) and number_permutations > 0):
         raise ValueError("number_permutations must be a positive int")
     if isinstance(kernels, str):
         kernels = (kernels,)

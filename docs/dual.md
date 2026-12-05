@@ -134,3 +134,11 @@ under a scale change (0.51 vs 0.78), equal under a mean shift. KSDAgg on all row
 before learning it equals the Gaussian kernel (tested). With `learn=True`, A and the bandwidths are learned jointly. Available
 for MMD-DUAL only. The learned matrices are in `model.mats`. This is the kernel set the paper uses for BLOB; the reproduction is
 `experiments/dual/blob_benchmark.py` (results in `blob.md`).
+
+## BLOB reproduction (`experiments/dual/blob.md`)
+
+With the paper's protocol (Gaussian + Mahalanobis kernels, median bandwidths, 1000 epochs, lr 5e-4, test covariance) kt's
+MMD-DUAL has essentially no power on BLOB (0.01-0.11 for N = 50-300; the paper reports 0.13-1.00), with correct level. The
+authors' released MMD-DUAL package, run on the same data with its defaults and a Gaussian kernel, also reached only 0.067 at
+N = 200 (paper: 0.915); both implementations' learned bandwidths move away from the fine scale. The paper's BLOB runs used the
+authors' separate experiment code (not run here). Unresolved.

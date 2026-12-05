@@ -103,3 +103,21 @@ exploratory). DUAL's baselines were also run on the test half only, to separate 
 * **KSD-DUAL (experimental) failed its level check with its first defaults** (10 bandwidths, ridge 1e-8): 0.675 rejection under the null at d = 5.
   Its defaults are now 4 bandwidths and a relative ridge (null rates 0.04-0.09, R = 120) and it emits a warning. It showed no power advantage over KSDAgg.
 These are small-sample experiments with Gaussian/Laplacian kernels on raw features; they do not test the DUAL paper's deep-kernel results.
+
+## KSD-DUAL with a samplable model (recommended form)
+
+If you can sample from the model, pass `sampler(n, rng) -> (X, score)`:
+
+```python
+import numpy as np, kt
+def sampler(n, rng):                      # model N(0, I_d): score is -x
+    Z = rng.standard_normal((n, 2)); return Z, -Z
+X = np.random.default_rng(0).standard_normal((300, 2)) + 0.2
+res = kt.goodness_of_fit(X, -X, method="ksddual", sampler=sampler)
+```
+
+The covariance is then estimated from a sample of the model (the null covariance DUAL intends) and the threshold from
+test-sized datasets simulated from the model. Given the training split, the observed and simulated statistics are i.i.d.
+under H0, so the level is exact in finite samples for any bandwidths, kernel count or ridge (Proposition in the paper).
+Without a sampler the test falls back to the wild bootstrap with an observed-data covariance, which is only asymptotic and
+failed badly in our study; it emits a warning. Results: `experiments/ksddual/results_param.md`.

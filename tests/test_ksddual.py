@@ -7,7 +7,7 @@ from kt import ksddual as kk
 from kt.ksdagg import _stein_imq
 
 FAST = dict(learn=False, number_bandwidths=4, n_bootstrap=200)
-pytestmark = pytest.mark.filterwarnings("ignore:KSD-DUAL is experimental")
+pytestmark = pytest.mark.filterwarnings("ignore:KSD-DUAL without a sampler is experimental")
 
 
 def _gof(seed, n=120, d=2, shift=0.0, scale=1.0):
@@ -82,3 +82,58 @@ def test_ksddual_warns_it_is_experimental_and_has_safe_defaults():
     sig = inspect.signature(kk.fit_ksddual).parameters
     assert sig["number_bandwidths"].default == 4 and sig["relative_reg"].default is True and sig["reg"].default == 1e-3
     assert len(model.bandwidths) == 4
+
+
+# ---------------------------------------------------------------- parametric calibration (sampler)
+def _normal_sampler(d):
+    def f(n, rng):
+        Z = rng.standard_normal((n, d))
+        return Z, -Z
+    return f
+
+
+def test_parametric_level_monte_carlo():
+    """Exact by exchangeability; a Monte Carlo check at alpha = 0.1 (size bound floor(40*0.1)/40 = 0.1)."""
+    R, alpha = 400, 0.1
+    rej = [kk.ksddual(*_gof(3000 + r, n=60, d=2), sampler=_normal_sampler(2), learn=False, number_bandwidths=4,
+                      n_bootstrap=39, alpha=alpha, seed=r) for r in range(R)]
+    assert np.mean(rej) <= alpha + 3 * np.sqrt(alpha * (1 - alpha) / R)
+
+
+def test_parametric_cures_the_wild_bootstrap_failure_configuration():
+    """10 bandwidths with an absolute ridge 1e-8 in d = 5 rejected a true null 67.5% of the time with the wild bootstrap
+    (study v2). With null covariance and parametric calibration the level holds."""
+    R, alpha = 150, 0.05
+    rej = [kk.ksddual(*_gof(5000 + r, n=120, d=5), sampler=_normal_sampler(5), learn=False, number_bandwidths=10,
+                      reg=1e-8, relative_reg=False, n_bootstrap=99, seed=r) for r in range(R)]
+    assert np.mean(rej) <= alpha + 3 * np.sqrt(alpha * (1 - alpha) / R)
+
+
+def test_parametric_power_and_no_experimental_warning():
+    import warnings
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        rej = [kk.ksddual(*_gof(s, n=160, d=2, shift=0.5), sampler=_normal_sampler(2), learn=False,
+                          n_bootstrap=99, seed=s) for s in range(6)]
+    assert np.mean(rej) >= 0.8
+    assert not [x for x in w if "experimental" in str(x.message)]
+    out, det = kk.ksddual(*_gof(1, n=80, d=2), sampler=_normal_sampler(2), learn=False, n_bootstrap=49,
+                          return_details=True)
+    assert det["calibration"] == "parametric" and "sampler" not in det["train_info"]
+
+
+def test_sampler_validation():
+    X, S = _gof(7, n=40, d=2)
+    with pytest.raises(ValueError, match="pair"):
+        kk.ksddual(X, S, sampler=lambda n, rng: rng.standard_normal((n, 2)), learn=False)
+    with pytest.raises(ValueError, match="shape"):
+        kk.ksddual(X, S, sampler=lambda n, rng: (rng.standard_normal((n, 3)), rng.standard_normal((n, 3))), learn=False)
+    with pytest.raises(ValueError, match="callable"):
+        kk.fit_ksddual(X, S, sampler=3, learn=False)
+
+
+def test_parametric_learning_runs_with_jax():
+    pytest.importorskip("jax")
+    m = kk.fit_ksddual(*_gof(8, n=160, d=2, shift=0.5), sampler=_normal_sampler(2), number_bandwidths=4, learn=True,
+                       epochs=10, learning_rate=2e-2, seed=1)
+    assert m.info["learned"] and m.info["calibration"] == "parametric" and np.all(m.bandwidths > 0)

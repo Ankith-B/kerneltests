@@ -38,7 +38,7 @@ versions).
 | p-value / threshold | finite-sample quantile incl. observed (Eq. 10) | `#{T_b > T} / B` | paper's Eq. 10 |
 | `sgn(0)` | `+1` | `0` (`torch.sign`) | `+1` |
 | Bandwidth parameterisation | raw | raw | log-space, stays positive |
-| Kernels | Gaussian, Laplacian, Mahalanobis, deep | same (package: Gaussian, Laplacian) | Gaussian, Laplacian |
+| Kernels | Gaussian, Laplacian, Mahalanobis, deep | same (package: Gaussian, Laplacian) | Gaussian, Laplacian, Mahalanobis (MMD-DUAL only); no deep kernels |
 | Unequal sample sizes | - | not supported by the bootstrap | not supported (`ValueError`) |
 
 `HSIC-DUAL` follows the paper's definitions only: its public package code was not available when this
@@ -126,3 +126,11 @@ Results with a sampler (`experiments/ksddual/results_param.md`, R = 120): the co
 the time with the wild bootstrap rejects 4.2% of the time with parametric calibration; all parametric variants have null rates
 0.033-0.067. Against parametric KSDAgg on the same test half: better under heavy tails (t5: 0.46 vs 0.28, p = 0.001), worse
 under a scale change (0.51 vs 0.78), equal under a mean shift. KSDAgg on all rows remains best under scale change and t5.
+
+## Mahalanobis kernel (MMD-DUAL)
+
+`kernels=("gaussian", "mahalanobis")` adds the paper's Mahalanobis kernel `exp(-(x-y)' M (x-y) / bw^2)`. `kt` parameterises
+`M = A'A` (positive semi-definite by construction; the authors' code learns M directly) with `A` initialised to the identity, so
+before learning it equals the Gaussian kernel (tested). With `learn=True`, A and the bandwidths are learned jointly. Available
+for MMD-DUAL only. The learned matrices are in `model.mats`. This is the kernel set the paper uses for BLOB; the reproduction is
+`experiments/dual/blob_benchmark.py` (results in `blob.md`).

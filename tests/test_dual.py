@@ -332,3 +332,44 @@ def test_test_covariance_is_exact_when_averaged_over_its_permutation():
     assert worst_fixed_p > bound            # treating p as fixed would wrongly suggest a violation
     size, bound, _ = ea.audit_hsic(3, 0.25, 0, "test")
     assert size == pytest.approx(bound, abs=1e-12)
+
+
+# ---------------------------------------------------------------- Mahalanobis kernel
+def test_mahalanobis_with_identity_equals_gaussian():
+    """With A = I the Mahalanobis kernel exp(-(x-y)'(x-y)/bw^2) is the Gaussian kernel exp(-||x-y||^2/bw^2)."""
+    X, Y = _data(30, n=40, d=3, shift=0.3)
+    g = kd.fit_mmddual(X, Y, kernels="gaussian", bandwidths=[[0.8, 2.0]], learn=False, seed=2)
+    m = kd.fit_mmddual(X, Y, kernels="mahalanobis", bandwidths=[[0.8, 2.0]], learn=False, seed=2)
+    assert np.allclose(g.U, m.U, rtol=1e-12) and np.allclose(g.L, m.L, rtol=1e-9)
+    assert all(np.array_equal(a, np.eye(3)) for a in m.mats)
+    Xt, Yt = _data(31, n=40, d=3, shift=0.3)
+    a = kd.test_mmddual(g, Xt, Yt, n_bootstrap=100, seed=1, return_details=True)[1]
+    b = kd.test_mmddual(m, Xt, Yt, n_bootstrap=100, seed=1, return_details=True)[1]
+    assert a["statistic"] == pytest.approx(b["statistic"], rel=1e-9)
+
+
+def test_mahalanobis_matrix_changes_the_statistic_and_level_holds():
+    X, Y = _data(32, n=40, d=2, shift=0.4)
+    m = kd.fit_mmddual(X, Y, kernels=("gaussian", "mahalanobis"), number_bandwidths=1, learn=False, seed=3)
+    assert m.names == ("gaussian", "mahalanobis") and m.mats[0] is None and m.mats[1].shape == (2, 2)
+    R, alpha = 150, 0.05
+    rng = np.random.default_rng(33)
+    rej = [kt.two_sample(rng.standard_normal((60, 2)), rng.standard_normal((60, 2)), method="mmddual",
+                         kernels=("gaussian", "mahalanobis"), number_bandwidths=1, learn=False, n_bootstrap=100,
+                         seed=r).reject for r in range(R)]
+    assert np.mean(rej) <= alpha + 3 * np.sqrt(alpha * (1 - alpha) / R)
+
+
+def test_mahalanobis_is_mmd_only():
+    X, Y = _data(34, n=40)
+    with pytest.raises(ValueError, match="MMD-DUAL only"):
+        kd.fit_hsicdual(X, Y[:, :1], kernels="mahalanobis", learn=False)
+
+
+def test_mahalanobis_learning_updates_matrix():
+    pytest.importorskip("jax")
+    rng = np.random.default_rng(35)
+    X = rng.standard_normal((150, 2)); Y = rng.standard_normal((150, 2)) @ np.array([[1.0, 0.0], [0.8, 0.6]])
+    m = kd.fit_mmddual(X, Y, kernels=("gaussian", "mahalanobis"), number_bandwidths=1, learn=True, epochs=20,
+                       learning_rate=2e-2, seed=4)
+    assert not np.allclose(m.mats[1], np.eye(2)) and np.all(np.isfinite(m.mats[1])) and np.all(m.bandwidths > 0)

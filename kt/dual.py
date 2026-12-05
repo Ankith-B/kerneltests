@@ -41,9 +41,9 @@ from typing import Any, Dict, Tuple
 import numpy as np
 from scipy.spatial.distance import cdist
 
-KERNELS = ("gaussian", "laplacian")
+KERNELS = ("gaussian", "laplacian", "mahalanobis")   # mahalanobis: MMD-DUAL only
 INITS = ("agg", "fuse")
-_DEFAULT_INIT = {"gaussian": "agg", "laplacian": "fuse"}   # as in the reference package
+_DEFAULT_INIT = {"gaussian": "agg", "laplacian": "fuse", "mahalanobis": "agg"}   # as in the reference package
 
 
 # ----------------------------------------------------------------------------------------------
@@ -57,12 +57,24 @@ def _k(xp, D, name, bw):
     raise ValueError(f"unknown kernel {name!r}; available: {KERNELS}")
 
 
-def _stack_mmd(xp, D, names, bws, n):
-    """(c, n, n) stack of h-matrices of the unbiased MMD^2, zero diagonal. ``D``: distances of [X; Y]."""
+def _mahalanobis_k(xp, Z, A, bw):
+    """exp(-(z_i - z_j)' M (z_i - z_j) / bw^2) with M = A'A (positive semi-definite by construction)."""
+    ZA = Z @ A.T
+    sq = xp.sum(ZA ** 2, axis=1)
+    Dm = xp.maximum(sq[:, None] + sq[None, :] - 2.0 * (ZA @ ZA.T), 0.0)
+    return xp.exp(-Dm / bw ** 2)
+
+
+def _stack_mmd(xp, D, names, bws, n, Z=None, mats=None):
+    """(c, n, n) stack of h-matrices of the unbiased MMD^2, zero diagonal. ``D``: distances of [X; Y].
+
+    ``Z`` (the pooled data) and ``mats`` (one matrix A per Mahalanobis kernel, None otherwise) are needed only for
+    Mahalanobis kernels.
+    """
     off = 1.0 - xp.eye(n)
     out = []
-    for name, bw in zip(names, bws):
-        K = _k(xp, D, name, bw)
+    for k, (name, bw) in enumerate(zip(names, bws)):
+        K = _mahalanobis_k(xp, Z, mats[k], bw) if name == "mahalanobis" else _k(xp, D, name, bw)
         kxx, kyy, kxy = K[:n, :n] * off, K[n:, n:] * off, K[:n, n:] * off
         out.append(kxx + kyy - kxy - kxy.T)
     return xp.stack(out)
@@ -149,6 +161,7 @@ class DualModel:
     reg: float
     relative_reg: bool = False
     dims: Tuple[int, ...] = ()        # feature dimensions seen in training (checked at test time)
+    mats: Tuple[Any, ...] = ()        # per kernel: matrix A of a Mahalanobis kernel (M = A'A), else None
     info: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -201,7 +214,7 @@ def _check_common(kernels, number_bandwidths, init, reg, alpha=None):
 # ----------------------------------------------------------------------------------------------
 # training (optional JAX)
 # ----------------------------------------------------------------------------------------------
-def _learn_logbw(problem, names, logbw0, D, n_units, epochs, batch_size, lr, reg, rs, relative=False):
+def _learn_logbw(problem, names, logbw0, D, n_units, epochs, batch_size, lr, reg, rs, relative=False, mats0=None):
     """Adam on the log-bandwidths, maximising T on random mini-batches (paper Eq. 5).
 
     ``n_units``: samples per group (mmd) or paired rows (hsic).
@@ -217,11 +230,19 @@ def _learn_logbw(problem, names, logbw0, D, n_units, epochs, batch_size, lr, reg
     if n_pairs < 2:
         raise ValueError("training mini-batch too small; increase batch_size or the training sample size")
 
-    def stat(logbw, Ds, Dn):
-        bw = jnp.exp(logbw)
+    mpos = [i for i, nm in enumerate(names) if nm == "mahalanobis"]
+
+    def unpack(params):
+        mats = [None] * len(names)
+        for j, i in enumerate(mpos):
+            mats[i] = params["A"][j]
+        return jnp.exp(params["logbw"]), mats
+
+    def stat(params, Ds, Dn):
+        bw, mats = unpack(params)
         if problem == "mmd":
-            H = _stack_mmd(jnp, Ds[0], names, bw, n_pairs)
-            H0 = _stack_mmd(jnp, Dn[0], names, bw, n_pairs)
+            H = _stack_mmd(jnp, Ds[0], names, bw, n_pairs, Z=Ds[1], mats=mats)
+            H0 = _stack_mmd(jnp, Dn[0], names, bw, n_pairs, Z=Dn[1], mats=mats)
         else:
             H = _stack_hsic(jnp, Ds[0], Ds[1], names, bw, n_pairs)
             H0 = _stack_hsic(jnp, Dn[0], Dn[1], names, bw, n_pairs)
@@ -231,8 +252,10 @@ def _learn_logbw(problem, names, logbw0, D, n_units, epochs, batch_size, lr, reg
 
     vg = jax.jit(jax.value_and_grad(lambda p, Ds, Dn: -stat(p, Ds, Dn)))
 
-    p = jnp.asarray(logbw0)
-    m = jnp.zeros_like(p); v = jnp.zeros_like(p)
+    tm = jax.tree_util.tree_map
+    p = {"logbw": jnp.asarray(logbw0),
+         "A": jnp.asarray(np.stack([mats0[i] for i in mpos])) if mpos else jnp.zeros((0, 1, 1))}
+    m = tm(jnp.zeros_like, p); v = tm(jnp.zeros_like, p)
     b1, b2, eps = 0.9, 0.999, 1e-8
     step = 0
     n_batches = n_units // b
@@ -246,9 +269,9 @@ def _learn_logbw(problem, names, logbw0, D, n_units, epochs, batch_size, lr, reg
                 bx = ix[j * b:(j + 1) * b]
                 by = iy[j * b:(j + 1) * b]
                 rows = np.concatenate([bx, n_units + by])
-                Db = D[0][np.ix_(rows, rows)]
+                Db = D[0][np.ix_(rows, rows)]; Zb = D[1][rows]
                 pm = rs.permutation(2 * b)
-                Ds, Dn = (Db,), (Db[np.ix_(pm, pm)],)
+                Ds, Dn = (Db, Zb), (Db[np.ix_(pm, pm)], Zb[pm])
             else:
                 rows = ix[j * b:(j + 1) * b]
                 DXb = D[0][np.ix_(rows, rows)]; DYb = D[1][np.ix_(rows, rows)]
@@ -256,18 +279,21 @@ def _learn_logbw(problem, names, logbw0, D, n_units, epochs, batch_size, lr, reg
                 Ds, Dn = (DXb, DYb), (DXb, DYb[np.ix_(pm, pm)])
             _, g = vg(p, Ds, Dn)
             step += 1
-            m = b1 * m + (1 - b1) * g
-            v = b2 * v + (1 - b2) * g * g
-            p = p - lr * (m / (1 - b1 ** step)) / (jnp.sqrt(v / (1 - b2 ** step)) + eps)
-    return np.asarray(p)
+            m = tm(lambda a, c: b1 * a + (1 - b1) * c, m, g)
+            v = tm(lambda a, c: b2 * a + (1 - b2) * c * c, v, g)
+            p = tm(lambda q, a, c: q - lr * (a / (1 - b1 ** step)) / (jnp.sqrt(c / (1 - b2 ** step)) + eps), p, m, v)
+    mats = [None] * len(names)
+    for j, i in enumerate(mpos):
+        mats[i] = np.asarray(p["A"][j])
+    return np.asarray(p["logbw"]), mats
 
 
 # ----------------------------------------------------------------------------------------------
 # fit
 # ----------------------------------------------------------------------------------------------
-def _train_stack(problem, names, bws, D, n):
+def _train_stack(problem, names, bws, D, n, mats=None):
     if problem == "mmd":
-        return _stack_mmd(np, D[0], names, bws, n)
+        return _stack_mmd(np, D[0], names, bws, n, Z=D[1], mats=mats)
     return _stack_hsic(np, D[0], D[1], names, bws, n)
 
 
@@ -275,7 +301,7 @@ def _null_D(problem, D, n, rs):
     """Distance matrices of one null resample (labels permuted for mmd, Y rows permuted for hsic)."""
     p = rs.permutation(2 * n)
     if problem == "mmd":
-        return (D[0][np.ix_(p, p)],)
+        return (D[0][np.ix_(p, p)], D[1][p])
     return (D[0], D[1][np.ix_(p, p)])
 
 
@@ -310,9 +336,11 @@ def _fit_problem(problem, A, B_, kernels, number_bandwidths, init, bandwidths, l
     if problem == "mmd":
         n = A.shape[0]
         Z = np.vstack([A, B_])
-        D = (cdist(Z, Z),)
+        D = (cdist(Z, Z), Z)
         n_units = n
     else:
+        if "mahalanobis" in kernels:
+            raise ValueError("the mahalanobis kernel is available for MMD-DUAL only")
         n = A.shape[0] // 2
         A, B_ = A[:2 * n], B_[:2 * n]
         D = (cdist(A, A), cdist(B_, B_))
@@ -323,19 +351,22 @@ def _fit_problem(problem, A, B_, kernels, number_bandwidths, init, bandwidths, l
                          "kernel statistics would be singular; use fewer kernels or more training data")
     info: Dict[str, Any] = {"learned": False}
     bws = bws0
+    mats = [np.eye(A.shape[1]) if nm == "mahalanobis" else None for nm in names] if problem == "mmd" else [None] * len(names)
     if learn:
-        bws = np.exp(_learn_logbw(problem, names, np.log(bws0), D, n_units, epochs, batch_size,
-                                  learning_rate, reg, rs_train, relative_reg))
+        logbw, mats = _learn_logbw(problem, names, np.log(bws0), D, n_units, epochs, batch_size,
+                                   learning_rate, reg, rs_train, relative_reg, mats0=mats)
+        bws = np.exp(logbw)
         info.update(learned=True, bandwidths_initial=bws0)
-    H = _train_stack(problem, names, bws, D, n)
-    H0 = _train_stack(problem, names, bws, _null_D(problem, D, n, rs_null), n)
+    mats = tuple(mats)
+    H = _train_stack(problem, names, bws, D, n, mats)
+    H0 = _train_stack(problem, names, bws, _null_D(problem, D, n, rs_null), n, mats)
     U = _U(np, H)
     L = _inv_sqrt(_sigma(np, H0, reg, relative_reg))
     F = _sgn(L @ U)
     info["T_train"] = float(n ** 2 * np.sum((L @ U) ** 2))
     dims = (A.shape[1],) if problem == "mmd" else (A.shape[1], B_.shape[1])
     return DualModel(problem=problem, names=names, bandwidths=bws, L=L, F=F, U=U, reg=reg,
-                     relative_reg=relative_reg, dims=dims, info=info)
+                     relative_reg=relative_reg, dims=dims, mats=mats, info=info)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -392,8 +423,9 @@ def _test(model: DualModel, A, B_, alpha, n_bootstrap, seed, covariance, return_
         if A.shape != B_.shape:
             raise ValueError("MMD-DUAL needs X_test and Y_test of the same shape")
         n = A.shape[0]
-        Z = np.vstack([A, B_]); D = (cdist(Z, Z),)
-        H = _stack_mmd(np, D[0], model.names, model.bandwidths, n)
+        Z = np.vstack([A, B_]); D = (cdist(Z, Z), Z)
+        mats = model.mats or (None,) * len(model.names)
+        H = _stack_mmd(np, D[0], model.names, model.bandwidths, n, Z=Z, mats=mats)
     else:
         if A.shape[0] != B_.shape[0]:
             raise ValueError("HSIC-DUAL needs X_test and Y_test with the same number of rows")
@@ -411,7 +443,8 @@ def _test(model: DualModel, A, B_, alpha, n_bootstrap, seed, covariance, return_
         L = model.L
     else:
         Dn = _null_D(model.problem, D, n, rs_null)
-        L = _inv_sqrt(_sigma(np, _train_stack(model.problem, model.names, model.bandwidths, Dn, n), model.reg,
+        L = _inv_sqrt(_sigma(np, _train_stack(model.problem, model.names, model.bandwidths, Dn, n,
+                                             model.mats or (None,) * len(model.names)), model.reg,
                               model.relative_reg))
     half, half_b = L @ U, L @ Ub
     F = (_sgn(half) == model.F)

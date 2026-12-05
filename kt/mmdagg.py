@@ -11,6 +11,11 @@ import numpy as np
 from scipy.spatial.distance import cdist
 from ._common import WEIGHTS as _WEIGHTS, weights as _weights
 
+
+def _is_int(v):
+    """True for Python and NumPy integers, False for bool (bool is an int subclass)."""
+    return isinstance(v, (int, np.integer)) and not isinstance(v, (bool, np.bool_))
+
 _L1 = ("laplace",) + tuple(f"matern_{i}.5_l1" for i in range(5))
 _L2 = ("gaussian", "imq") + tuple(f"matern_{i}.5_l2" for i in range(5))
 
@@ -78,10 +83,10 @@ def mmdagg(X, Y, alpha=0.05, kernel="laplace_gaussian", number_bandwidths=10,
         raise ValueError("need at least 2 samples in each of X and Y")
     if not 0 < alpha < 1:
         raise ValueError("alpha must be in (0, 1)")
-    if not (isinstance(number_bandwidths, int) and number_bandwidths > 1):
+    if not (_is_int(number_bandwidths) and number_bandwidths > 1):
         raise ValueError("number_bandwidths must be an int > 1")
     for name, v in (("B1", B1), ("B2", B2), ("B3", B3)):
-        if not (isinstance(v, int) and v > 0):
+        if not (_is_int(v) and v > 0):
             raise ValueError(f"{name} must be a positive int")
     wild = (m == n) and not permutations_same_sample_size
 

@@ -78,22 +78,27 @@ def _h_ksd(X, S, R, bws, beta=-0.5):
 _H = {"mmd": _h_mmd, "hsic": _h_hsic, "ksd": _h_ksd}
 
 
+def _auto_batch_size(n_idx, B, memory_percentage):
+    """Columns per bootstrap batch for ``batch_size="auto"``.
+
+    Reference bug: it divides RAM by the bytes of a length-#bandwidths vector, so "auto" is always a single batch of
+    ``n_idx x B`` floats (about 9 GB at n=2000, d=10: out of memory). We size by the real per-column cost instead; batching
+    does not change any result. psutil can over-report memory inside containers, so a batch is capped at ~256 MB.
+    """
+    try:
+        import psutil
+        mem = min(psutil.virtual_memory().available, 2 ** 28 / memory_percentage)
+    except Exception:  # pragma: no cover
+        mem = 2 ** 28
+    return int(max(1, min(B, memory_percentage * mem / (3 * 8 * max(n_idx, 1)))))
+
+
 def _bootstrap(h, ii, jj, N, B, seed, batch_size, memory_percentage=0.8):
     eps = np.random.RandomState(seed).choice([1.0, -1.0], size=(N, B))
     if batch_size is None:
         bs = B
     elif batch_size == "auto":
-        # Reference bug: it divides RAM by the bytes of a length-#bandwidths
-        # vector, so "auto" is always one batch of size len(ii) x B (OOM for
-        # large n). Size by the real per-column cost instead; batching does not
-        # change any result.
-        # psutil can over-report memory inside containers, so cap at ~256 MB per batch.
-        try:
-            import psutil
-            mem = min(psutil.virtual_memory().available, 2 ** 28 / memory_percentage)
-        except Exception:  # pragma: no cover
-            mem = 2 ** 28
-        bs = int(max(1, min(B, memory_percentage * mem / (3 * 8 * max(len(ii), 1)))))
+        bs = _auto_batch_size(len(ii), B, memory_percentage)
     else:
         bs = batch_size
     out = np.zeros((h.shape[0], B))

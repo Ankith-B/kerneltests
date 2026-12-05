@@ -55,3 +55,20 @@ def test_shape_validation():
     for a, b in ((X, X[:, :1]), (X[:, 0], X[:, 0]), (X[:1], X[:1])):
         with pytest.raises(ValueError):
             ksdagg(a, b)
+
+
+def test_no_assertion_error_where_the_reference_fails():
+    """Reference defect (ii): ksdagg asserts that two equivalent rejection rules agree and fails on rounding.
+    This is the exact input from the upstream issue (the reference raises AssertionError here)."""
+    import numpy as np
+    from kt.ksdagg import ksdagg
+    rng = np.random.default_rng(1)
+    for t in range(3):
+        X = rng.standard_normal(([40, 80, 150][t], 1)) * [1, 1., 1.5][t] + [0, .5, 0][t]
+    out, det = ksdagg(X, -X, number_bandwidths=7, weights_type="increasing", B1=302, B2=250, B3=50, seed=2,
+                      return_details=True)
+    assert out in (0, 1)
+    # the smallest p-value is 1/303, the situation in which the reference's two rules disagree by rounding;
+    # kt decides by the quantile rule only, so decision and per-test rejections agree by construction
+    assert det["p_value"].min() == pytest.approx(1 / 303)
+    assert np.array_equal(det["reject"], det["ksd"] > det["quantile"]) and out == int(det["reject"].any())

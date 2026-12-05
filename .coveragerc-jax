@@ -12,5 +12,7 @@ include =
     */kt/backends/__init__.py
     */kt/backends/jax_mmdagg.py
     */kt/mmdfuse.py
+    */kt/dual.py
+    */kt/ksddual.py
 fail_under = 90
 show_missing = true

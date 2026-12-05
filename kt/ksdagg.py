@@ -22,6 +22,11 @@ from scipy.spatial.distance import pdist
 from ._common import WEIGHTS as _WEIGHTS, weights as _weights
 
 
+def _is_int(v):
+    """True for Python and NumPy integers, False for bool (bool is an int subclass)."""
+    return isinstance(v, (int, np.integer)) and not isinstance(v, (bool, np.bool_))
+
+
 
 def _stein_imq(X, S, bandwidths):
     """Yield the zero-diagonal IMQ Stein kernel matrix (beta = 1/2) per bandwidth."""
@@ -63,11 +68,11 @@ def ksdagg(X, score_X, alpha=0.05, number_bandwidths=10, weights_type="uniform",
         raise ValueError(f"unsupported kernel {kernel!r}; only 'imq'")
     if weights_type not in _WEIGHTS:
         raise ValueError(f"weights_type must be one of {_WEIGHTS}")
-    if not (isinstance(B3, int) and B3 > 0):
+    if not (_is_int(B3) and B3 > 0):
         raise ValueError("B3 must be a positive int")
     if approx_type == "wild bootstrap":
         for name, v in (("B1", B1), ("B2", B2)):
-            if not (isinstance(v, int) and v > 0):
+            if not (_is_int(v) and v > 0):
                 raise ValueError(f"{name} must be a positive int")
         P1 = P2 = None
     elif approx_type == "parametric":
@@ -86,7 +91,7 @@ def ksdagg(X, score_X, alpha=0.05, number_bandwidths=10, weights_type="uniform",
                 or not np.all(np.isfinite(bandwidths)) or np.any(bandwidths <= 0)):
             raise ValueError("bandwidths must be a non-empty 1-D array of positive finite values")
         number_bandwidths = len(bandwidths)
-    if not (isinstance(number_bandwidths, int) and number_bandwidths > 1) and bandwidths is None:
+    if not (_is_int(number_bandwidths) and number_bandwidths > 1) and bandwidths is None:
         raise ValueError("number_bandwidths must be an int > 1")
     if P1 is not None and P1.shape[0] != number_bandwidths:
         raise ValueError("parametric B1/B2 must have one row per bandwidth")

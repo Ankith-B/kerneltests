@@ -1,3 +1,4 @@
+import os
 """Parity check: kt.mmdfuse vs the JAX reference (github.com/antoninschrab/mmdfuse).
 
 JAX's RNG cannot be reproduced in NumPy, so the permutation indices are drawn with the
@@ -15,7 +16,7 @@ if not F32:
 import jax.numpy as jnp
 from jax import random
 
-spec = importlib.util.spec_from_file_location("refmmdfuse", "/home/claude/ref_mmdfuse/mmdfuse/mmdfuse.py")
+spec = importlib.util.spec_from_file_location("refmmdfuse", os.path.join(os.environ.get("REF_MMDFUSE", "/home/claude/ref_mmdfuse"), "mmdfuse/mmdfuse.py"))
 refm = importlib.util.module_from_spec(spec); spec.loader.exec_module(refm)
 from kt.mmdfuse import mmdfuse as mine
 

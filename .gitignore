@@ -10,3 +10,9 @@ dist/
 paper/*.aux
 paper/*.log
 paper/*.out
+paper/*.fdb_latexmk
+paper/*.fls
+experiments/*/run.log
+experiments/*/*.log
+experiments/*/*.log
+experiments/queue_done.txt

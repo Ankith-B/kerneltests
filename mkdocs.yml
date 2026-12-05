@@ -28,6 +28,7 @@ nav:
       - Detecting dataset shift: tutorials/dataset-shift.md
       - Checking a generative model: tutorials/generative-model.md
       - Testing independence of features: tutorials/independence.md
+  - DUAL: dual.md
   - API reference: api.md
   - Verification: verification.md
   - Changelog: changelog.md

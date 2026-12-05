@@ -284,7 +284,7 @@ also fails on NumPy~2.0 and later.
 \emph{Kernels and ridge.} With 6 kernels and a relative ridge the power under the scale change was $0.992$ against $0.883$ for 20 kernels and the reference's absolute ridge ($p=0.001$), consistent with the ill-conditioning of $\Sigma$ found in our code audit.
 These experiments use small samples, Gaussian and Laplacian kernels on raw features, and alternatives we chose (the BLOB correlations after calibrating them on MMDAgg's power), so they do not test the DUAL paper's claims for deep kernels on image data and should not be read as contradicting them.
 
-\section{Experimental: KSD-DUAL for goodness of fit}\label{sec:ksddual}
+\section{KSD-DUAL for goodness of fit}\label{sec:ksddual}
 The DUAL paper names goodness-of-fit testing as future work. Because \kt{} already contains the Stein kernel used by KSDAgg, transferring the recipe is
 a small step, and we implement it as \texttt{kt.ksddual} (\texttt{method="ksddual"} in \texttt{kt.goodness\_of\_fit}). It uses IMQ Stein-kernel bandwidths as the kernel pool and
 the same learn/select/bootstrap pipeline. \textbf{We make weaker claims than for MMD and HSIC.} (i) For MMD, DUAL simulates the null by permuting labels;
@@ -294,6 +294,18 @@ of the statistics, so this is a heuristic whitening, not the paper's null covari
 December 2026) found no published goodness-of-fit variant of DUAL, but that is not proof that none exists.
 Learned goodness-of-fit tests already exist: FSSD learns Stein features on a held-out split \citep{jitkrittum2017fssd} and \citet{kubler2020} learn kernels for KSD tests without splitting. KSD-DUAL differs only in how it combines learned bandwidths (covariance whitening and sign selection on a split), and whether that helps is an empirical question. \textbf{Results (Table~\ref{tab:ksddual}): the prototype did not work well.} With ten bandwidths and the DUAL-style absolute ridge it rejected a true null in $67.5\%$ of runs ($d=5$, $n=300$; 95\% interval $[0.58,0.76]$), and under the $t_5$ alternative its ``power'' ($0.675$) is just this false-positive rate. With four bandwidths and a relative ridge the null rejection rates were $0.042$ ($d=2$) and $0.075$ ($d=5$) ($0.050$ and $0.092$ with learned bandwidths), compatible with but not clearly at $0.05$ at $R=120$. Power was not better than KSDAgg on the test half (mean shift $0.983$ against $1.000$; scale change $0.600$ against $0.667$) and lower under heavy tails ($t_5$: $0.108$ against $0.192$, $p=0.076$), while KSDAgg on all the data was far better under a scale change ($0.992$) and $t_5$ ($0.583$). We therefore changed the defaults of \texttt{ksddual}, mark it experimental with a runtime warning, and do not recommend it.
 
+\subsection{Calibrating it correctly: null covariance and a parametric bootstrap}\label{sec:ksdparam}
+The direct transfer fails for two reasons that DUAL's own design points to: its covariance should be the covariance \emph{under the null}, and its calibration should be valid in finite samples. Both are available whenever the model can be sampled, which is also the setting of KSDAgg's parametric bootstrap. Given a sampler for the model, \kt{} (option \texttt{sampler=}) estimates $\Sigma$ from a sample drawn from the model, in training and in each training mini-batch, and calibrates the test by simulating $B$ test-sized datasets from the model and computing the selected statistic on each with the same $L$ and $F_{\mathrm{tr}}$.
+\begin{proposition}\label{prop:param}
+Fix the training split, so that $L$ and $F_{\mathrm{tr}}$ are fixed. Let $T$ be the statistic of the test split and $T^{(1)},\dots,T^{(B)}$ those of $B$ datasets drawn independently from the model $p$, each of the test split's size. If $H_0$ holds (the test split is an i.i.d.\ sample from $p$), rejecting when $T$ exceeds the $\lceil (B+1)(1-\alpha)\rceil$-th smallest of $T,T^{(1)},\dots,T^{(B)}$ has size at most $\lfloor (B+1)\alpha\rfloor/(B+1)\le\alpha$.
+\end{proposition}
+\begin{proof}
+Under $H_0$ the $B+1$ datasets are i.i.d., and each statistic is the same fixed function of its dataset, so $T,T^{(1)},\dots,T^{(B)}$ are i.i.d.\ and hence exchangeable. At most $B+1-\lceil (B+1)(1-\alpha)\rceil=\lfloor (B+1)\alpha\rfloor$ of the $B+1$ values can exceed the $\lceil (B+1)(1-\alpha)\rceil$-th smallest, and by exchangeability $T$ is each of them with equal probability; ties only lower the size.
+\end{proof}
+The proposition needs neither the Stein identity nor any regularity of the kernel; the price is that the model must be sampled $B$ times per test. It holds for any bandwidths, number of kernels and ridge, so it also covers the configuration that failed above.
+\input{tables_param.tex}
+\todo{results discussion for Table~\ref{tab:ksdparam}, written from the data.}
+
 \section{Limitations}
 \begin{itemize}
 \item The statistical methods are the original authors'; this work adds engineering and verification, not new theory.
@@ -302,10 +314,7 @@ Learned goodness-of-fit tests already exist: FSSD learns Stein features on a hel
 \item Parity claims are tied to the pinned reference commits listed in the repository; a later change to a reference repository could alter them. HSIC-DUAL has no reference to compare against (its code was not public).
 \item MMD-FUSE has parity checks but no Type~I error or power study here. Its permutations come from NumPy, not
   JAX, so given a seed it does not reproduce the JAX reference's decisions, only its statistics for shared permutations.
-\item Level estimates at $n=500$ used $B=100$ and are conservative.
 \item All timings come from small shared virtual machines; GPU execution is untested.
-\item Integer validation is not uniform: some functions reject NumPy integer types for arguments such as
-  \texttt{number\_bandwidths} (we found this while preparing this paper).
 \item There is no evidence of a user community yet: no known external users, dependents or contributors, so claims about adoption cannot be made.
 \end{itemize}
 

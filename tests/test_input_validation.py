@@ -48,3 +48,21 @@ def test_methods_reject_zero_feature_arrays():
     for call in calls:
         with pytest.raises(ValueError, match="at least one feature"):
             call()
+
+
+def test_numpy_integers_accepted_and_bools_rejected():
+    """Integer arguments may be NumPy integers (e.g. from np.arange or a config file) and give identical results; bools are rejected."""
+    import numpy as np
+    from kt.mmdagg import mmdagg
+    from kt.ksdagg import ksdagg
+    from kt.mmdfuse import mmdfuse
+    rng = np.random.default_rng(0)
+    X, Y = rng.standard_normal((30, 2)), rng.standard_normal((30, 2)) + 0.5
+    a = mmdagg(X, Y, number_bandwidths=np.int64(4), B1=np.int64(60), B2=np.int64(60), B3=np.int64(10), return_details=True)[1]
+    b = mmdagg(X, Y, number_bandwidths=4, B1=60, B2=60, B3=10, return_details=True)[1]
+    assert np.array_equal(a["mmd"], b["mmd"]) and np.array_equal(a["quantile"], b["quantile"])
+    assert ksdagg(X, -X, number_bandwidths=np.int32(3), B1=np.int64(50), B2=np.int64(50), B3=np.int64(10)) in (0, 1)
+    assert mmdfuse(X, Y, number_bandwidths=np.int64(3), number_permutations=np.int64(50)) in (0, 1)
+    for bad in (True, np.bool_(True)):
+        with pytest.raises(ValueError):
+            mmdagg(X, Y, B1=bad)

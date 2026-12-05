@@ -4,13 +4,13 @@
 \toprule
 setting & K10 wild & K10 par. & K4r par. & K4rL par. & KSDAgg par. all & KSDAgg par. half\\
 \midrule
-null, $d=2$ & 0.20 & 0.20 & 0.20 & 0.20 & 0.00 & 0.00\\
-null, $d=5$ & 0.80 & 0.00 & 0.00 & 0.20 & 0.00 & 0.00\\
-shift 0.2 per coord. & 0.80 & 0.00 & 1.00 & 1.00 & 1.00 & 0.80\\
-scale $\times1.25$ & 0.60 & 0.00 & 0.40 & 0.40 & 1.00 & 0.60\\
-Student $t_5$ & 0.80 & 0.40 & 0.40 & 0.80 & 0.60 & 0.40\\
+null, $d=2$ & 0.04 & 0.05 & 0.06 & 0.06 & 0.03 & 0.04\\
+null, $d=5$ & 0.67 & 0.04 & 0.05 & 0.04 & 0.05 & 0.07\\
+shift 0.2 per coord. & 0.87 & 0.15 & 0.96 & 0.97 & 1.00 & 0.98\\
+scale $\times1.25$ & 0.73 & 0.02 & 0.51 & 0.63 & 1.00 & 0.78\\
+Student $t_5$ & 0.71 & 0.42 & 0.46 & 0.47 & 0.67 & 0.28\\
 \bottomrule
 \end{tabular}
-\caption{Goodness of fit to $N(0,I)$ with a samplable model, $n=300$. K10: 10 bandwidths, ridge $10^{-8}$; K4r: 4 bandwidths, relative ridge $10^{-3}$; L: learned. ``wild'': $\Sigma$ from the observed sample, wild bootstrap; ``par.'': $\Sigma$ from a null sample and parametric calibration (exact level). KSDAgg with parametric calibration on all rows or the test half. Rejection rates at $\alpha=0.05$ over $R=5$ repetitions (binomial standard error at most 0.224); null rows should be at or below about 0.05. Paired comparisons with exact McNemar tests are in \texttt{experiments/dual/results\_v2.md}.}
+\caption{Goodness of fit to $N(0,I)$ with a samplable model, $n=300$. K10: 10 bandwidths, ridge $10^{-8}$; K4r: 4 bandwidths, relative ridge $10^{-3}$; L: learned. ``wild'': $\Sigma$ from the observed sample, wild bootstrap; ``par.'': $\Sigma$ from a null sample and parametric calibration (exact level). KSDAgg with parametric calibration on all rows or the test half. Rejection rates at $\alpha=0.05$ over $R=120$ repetitions (binomial standard error at most 0.046); null rows should be at or below about 0.05. Paired comparisons with exact McNemar tests are in \texttt{experiments/dual/results\_v2.md}.}
 \label{tab:ksdparam}
 \end{table}

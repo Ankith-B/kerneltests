@@ -137,8 +137,7 @@ def test_determinism_and_covariance_variants():
     a = kt.two_sample(X, Y, method="mmddual", seed=3, **FAST).details
     b = kt.two_sample(X, Y, method="mmddual", seed=3, **FAST).details
     assert a["statistic"] == b["statistic"] and a["p_value"] == b["p_value"]
-    with pytest.warns(UserWarning, match="asymptotically valid"):
-        c = kt.two_sample(X, Y, method="mmddual", seed=3, covariance="test", **FAST).details
+    c = kt.two_sample(X, Y, method="mmddual", seed=3, covariance="test", **FAST).details
     assert np.isfinite(c["statistic"]) and 0 < c["p_value"] <= 1
 
 
@@ -319,3 +318,17 @@ def test_exchangeability_exact_for_train_covariance():
         half = model.L @ Ub
         Fb = kd._sgn(half) == model.F
         assert stat(A, B) == pytest.approx(n ** 2 * np.sum((Fb * half) ** 2), rel=1e-9, abs=1e-12)
+
+
+def test_test_covariance_is_exact_when_averaged_over_its_permutation():
+    """Complete enumeration (n = 3): over the sign-flip orbit and all 720 permutations the test may draw, the exact size of
+    MMD-DUAL with covariance='test' equals the bound (m - k)/m; conditional on one fixed permutation it can exceed it."""
+    import importlib.util, os
+    path = os.path.join(os.path.dirname(__file__), "..", "experiments", "dual_validity", "exact_audit.py")
+    spec = importlib.util.spec_from_file_location("exact_audit", path); ea = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ea)
+    size, bound, worst_fixed_p = ea.audit_mmd(3, 0.25, 0, "test")
+    assert size == pytest.approx(bound, abs=1e-12) and bound == 0.25
+    assert worst_fixed_p > bound            # treating p as fixed would wrongly suggest a violation
+    size, bound, _ = ea.audit_hsic(3, 0.25, 0, "test")
+    assert size == pytest.approx(bound, abs=1e-12)

@@ -55,7 +55,7 @@ bandwidth of the `Y` grid for each kernel type.
   `DUAL_REF=/path/to/MMD-HSIC-DUAL python check_dual_vs_reference.py`.
 * Level and power: `experiments/dual/`.
 
-## Notes on the reference package (for its authors)
+## Notes on the reference package
 
 * It uses `np.float_`, which NumPy 2.0 removed, so `train_MMD_DUAL` fails on current NumPy.
 * `p_value = sum(T_b > T_obs) / n_per` can be 0 and is slightly anti-conservative when `alpha * n_per` is not an integer.
@@ -74,22 +74,19 @@ Other behaviour to know: with an odd number of rows HSIC-DUAL drops the last row
 `bandwidths` list is used for both the X and the Y kernel of each type; initial bandwidths fall back to the median of
 the *positive* distances when more than half of all distances are zero (binary data); constant data raises `ValueError`.
 
-## Validity (what is exact and what is not)
+## Validity
 
-* `covariance="train"` (default), MMD-DUAL and HSIC-DUAL: exact in finite samples, conditionally on the training split.
-  Swapping `x_i` and `y_i` (HSIC: `x_i` and `x_{i+n}`) maps `h_ij` to `g_i g_j h_ij`, so the statistic and the bootstrap
-  statistics are exchangeable under H0; size is at most `floor((B+1) alpha) / (B+1)`. For a fixed `seed` this holds on
-  average over seeds. Checked by a unit test and by `experiments/dual_validity/f1_identity.py`.
-* `covariance="test"`: exact for HSIC-DUAL, **not exact for MMD-DUAL** (a warning is raised): the recomputed covariance is
-  not invariant to the sign flips (exhaustive check at n = 6: conditional rejection rate up to 0.121 > 0.094 bound; no
-  marginal excess found in Monte Carlo).
-* KSD-DUAL: asymptotic only (the KSD wild bootstrap is asymptotically valid under a Lipschitz condition).
-
-* **Training-time U is biased in the reference.** `train_MMD_DUAL` computes `U_tr` (which determines `F_train` and the
-  training objective) with `mmd_u(need_h=False)`, whose cross term divides the off-diagonal sum by `n*m` instead of `n(n-1)`.
-  Its test-time `U` uses the unbiased h-matrix. The difference equals `2S/(n(n-1)) - 2S/n^2` (S: off-diagonal sum of K_XY),
-  verified to 1e-6 in `check_dual_vs_reference.py`; in 3 of 6 cases it flips some signs in `F_train`. `kt` follows the paper (Eq. 1) in both phases.
-* In float32 the reference's `L = Sigma^-1/2` is unreliable when `Sigma` is ill-conditioned (condition numbers above about 1e6 occur with 12 kernels).
+* MMD-DUAL and HSIC-DUAL are exact in finite samples with **both** covariance variants.
+  With `covariance="train"`, L and the signs come from the training split only; swapping `x_i` and `y_i` (HSIC: `x_i` and
+  `x_{i+n}`) maps `h_ij` to `g_i g_j h_ij`, so the statistic and the bootstrap statistics are exchangeable under H0 and the size
+  is at most `floor((B+1) alpha)/(B+1)`. With `covariance="test"` the covariance is recomputed on a random permutation `p` of
+  the test data; the guarantee then averages over `p`, because `L(gZ, p) = L(Z, sigma_g p)` with `sigma_g p` again uniform and
+  independent of `g`.
+* Checked by **complete enumeration** in `experiments/dual_validity/exact_audit.py` (log alongside): over each dataset's whole
+  sign-flip orbit and, for `covariance="test"`, all permutations, the exact size equals the bound (0.25 at n = 3, 0.125 at n = 4).
+  Conditional on one fixed permutation the size reaches 0.375-0.5, which an earlier check in this project misread as a failure.
+* For a fixed `seed` the guarantee holds on average over seeds.
+* KSD-DUAL with the wild bootstrap: asymptotic only.
 
 ## Empirical findings (study v2, `experiments/dual/results_v2.md`)
 

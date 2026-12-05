@@ -25,4 +25,3 @@ Re-verification means: re-executed in this repository's current state, with the 
 
 Citations: every entry was checked against arXiv pages or search snippets by independent agents; NeurIPS/ICML/JMLR page
 numbers were not checked at the source (those hosts were unreachable). Rabanser et al. and Bi\'nkowski et al. were checked on arXiv.
-Upstream issues (mmdagg, ksdagg, agginc, issue 1 each): read on 2026-12-01, all open, no replies, no linked pull requests.

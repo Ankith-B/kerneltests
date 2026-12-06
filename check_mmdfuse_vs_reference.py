@@ -16,7 +16,7 @@ if not F32:
 import jax.numpy as jnp
 from jax import random
 
-spec = importlib.util.spec_from_file_location("refmmdfuse", os.path.join(os.environ.get("REF_MMDFUSE", "/home/claude/ref_mmdfuse"), "mmdfuse/mmdfuse.py"))
+spec = importlib.util.spec_from_file_location("refmmdfuse", os.path.join(os.environ.get("REF_MMDFUSE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "refs", "mmdfuse")), "mmdfuse/mmdfuse.py"))
 refm = importlib.util.module_from_spec(spec); spec.loader.exec_module(refm)
 from kt.mmdfuse import mmdfuse as mine
 

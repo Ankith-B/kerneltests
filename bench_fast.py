@@ -1,6 +1,6 @@
 import os
 import importlib.util, time, numpy as np
-spec = importlib.util.spec_from_file_location("refnp", os.path.join(os.environ.get("REF_MMDAGG", "/home/claude/ref_mmdagg"), "mmdagg/np.py")); refnp = importlib.util.module_from_spec(spec); spec.loader.exec_module(refnp)
+spec = importlib.util.spec_from_file_location("refnp", os.path.join(os.environ.get("REF_MMDAGG", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "refs", "mmdagg")), "mmdagg/np.py")); refnp = importlib.util.module_from_spec(spec); spec.loader.exec_module(refnp)
 from kt.mmdagg import mmdagg
 rng = np.random.default_rng(0); agree = 0; T = 40; maxrel = 0
 for t in range(T):  # agreement of fast path with reference

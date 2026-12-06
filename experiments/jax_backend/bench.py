@@ -1,10 +1,11 @@
+import os
 """Benchmark MMDAgg: reference NumPy vs kt numpy (fast) vs kt jax (CPU). n in {500,...,4000}, d=10, B1=B2=500.
 Median of 3 timed runs after one warm-up; for JAX the warm-up (incl. jit compile) is reported separately."""
 import importlib.util, json, statistics, subprocess, sys, time
 import numpy as np
 sys.path.insert(0, ".")
 from kt.mmdagg import mmdagg
-spec = importlib.util.spec_from_file_location("refnp", "/home/claude/ref_mmdagg/mmdagg/np.py")
+spec = importlib.util.spec_from_file_location("refnp", os.path.join(os.environ.get("REF_MMDAGG", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "refs", "mmdagg")), "mmdagg/np.py"))
 refnp = importlib.util.module_from_spec(spec); spec.loader.exec_module(refnp)
 import jax
 

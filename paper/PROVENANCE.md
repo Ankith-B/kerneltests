@@ -23,7 +23,7 @@ Re-verification means: re-executed in this repository's current state, with the 
 | hyppo with permutation calibration (R = 100) | `experiments/comparison/permutation.csv`, `permutation.md` | **Yes** (new run) |
 | Test count and coverage | final `pytest --cov` runs: 241 passed; 97.27% (NumPy config), 96.38% (JAX config) | **Yes** (Linux, Python 3.13; CI on other platforms was not run here) |
 
-Citations: every entry was checked against arXiv pages or search snippets by independent agents; NeurIPS/ICML/JMLR page
+Citations: every entry was checked against arXiv pages or search snippets independently; NeurIPS/ICML/JMLR page
 numbers were not checked at the source (those hosts were unreachable). Rabanser et al. and Bi\'nkowski et al. were checked on arXiv.
 
 | KSD-DUAL with parametric calibration (R = 120) | `experiments/ksddual/results_param.csv`, `results_param.md` | **Yes** (new run) |

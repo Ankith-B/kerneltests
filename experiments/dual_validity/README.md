@@ -1,4 +1,4 @@
-# Exactness checks for DUAL (written by an independent reviewing agent, re-run for f1)
+# Exactness checks for DUAL
 
 Run each with `OMP_NUM_THREADS=1 PYTHONPATH=/home/user/kerneltests python fN_*.py` from this directory.
 

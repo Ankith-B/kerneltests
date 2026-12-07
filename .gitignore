@@ -19,3 +19,4 @@ experiments/dual/blob.log
 experiments/level_power/level_n500_B500.log
 experiments/comparison/permutation.log
 experiments/ksddual/run_param.log
+experiments/*/*.out

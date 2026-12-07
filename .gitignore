@@ -12,7 +12,10 @@ paper/*.log
 paper/*.out
 paper/*.fdb_latexmk
 paper/*.fls
-experiments/*/run.log
-experiments/*/*.log
-experiments/*/*.log
 experiments/queue_done.txt
+# progress output of long-running studies (evidence logs in experiments/parity, experiments/dual_validity are tracked)
+experiments/*/run*.log
+experiments/dual/blob.log
+experiments/level_power/level_n500_B500.log
+experiments/comparison/permutation.log
+experiments/ksddual/run_param.log

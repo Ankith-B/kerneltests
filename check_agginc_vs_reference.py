@@ -1,7 +1,7 @@
 import os
 import time, warnings, numpy as np
 import importlib.util
-spec = importlib.util.spec_from_file_location("refagg", os.path.join(os.environ.get("REF_AGGINC", "/home/claude/ref_agginc"), "agginc/np.py"))
+spec = importlib.util.spec_from_file_location("refagg", os.path.join(os.environ.get("REF_AGGINC", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "refs", "agginc")), "agginc/np.py"))
 ref = importlib.util.module_from_spec(spec); spec.loader.exec_module(ref)
 from kt.agginc import agginc, inc
 from kt.mmdagg import mmdagg

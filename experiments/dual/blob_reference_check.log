@@ -1,0 +1,3 @@
+N=200, R=30: reference package power 0.067; kt power 0.133
+reference learned bandwidths (first 3 reps): 2.589, 2.432, 2.418 (initial median about 1.47); kt: 1.141, 1.173, 1.375
+Paper Table 2 (Gaussian + Mahalanobis, heuristic init): MMD-DUAL 0.915 at N=200

@@ -7,7 +7,7 @@ and shows that kt behaves correctly in each case.  Needs REF_AGGINC.
 import os, sys, subprocess, importlib.util, warnings
 import numpy as np
 
-REF = os.environ.get("REF_AGGINC", "/home/claude/ref_agginc")
+REF = os.environ.get("REF_AGGINC", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "refs", "agginc"))
 spec = importlib.util.spec_from_file_location("refagg", os.path.join(REF, "agginc/np.py"))
 ref = importlib.util.module_from_spec(spec); spec.loader.exec_module(ref)
 from kt.agginc import agginc

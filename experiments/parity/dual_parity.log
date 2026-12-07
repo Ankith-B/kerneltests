@@ -1,0 +1,68 @@
+reference commit: ba4aeffd2e19a2d5b1e28a1c130876ff4020a87c
+numpy 2.5.3 torch 2.15.0+cu132
+Stage A: exact formulas
+  [ok] A seed=0: h-matrix and U vs reference (float64) max rel err h=0.0e+00 U=1.2e-16
+  [ok] A seed=1: h-matrix and U vs reference (float64) max rel err h=0.0e+00 U=2.1e-15
+  [ok] A seed=2: h-matrix and U vs reference (float64) max rel err h=0.0e+00 U=2.3e-16
+  [ok] A seed=3: h-matrix and U vs reference (float64) max rel err h=0.0e+00 U=3.2e-16
+Stages B-D: seed=0 n=60 d=2 shift=0.0
+  [ok] seed=0: bandwidths fed from reference identical 
+      (informational: the reference's float32 pipeline agrees with Eq. 3 to 1.7e-04; it sums ~n^2 products in float32)
+  [ok] B seed=0: Sigma (paper Eq. 3 at the reference scale) vs reference, float64 inputs max rel err 7.4e-08
+  [ok] B seed=0: L = Sigma^-1/2 (scale-adjusted) vs reference (float32) max rel err 1.2e-04, cond(Sigma)=8.5e+02
+  [ok] C seed=0: reference training U = kt U + predicted bias 2S/(n(n-1)) - 2S/n^2 max rel err 8.0e-05
+      (signs: kt F_train == reference F_train: True; reference F_train explained by the biased U: True)
+  [ok] D seed=0: test statistic T (same L, F, signs) ref 5.98124 kt 5.98123 rel err 9.2e-07
+  [ok] D seed=0: p-value, reference formula ref 0.1150 kt 0.1150
+  [ok] D seed=0: bootstrap 95% quantile ref 9.55904 kt 9.55904
+Stages B-D: seed=1 n=80 d=3 shift=0.5
+  [ok] seed=1: bandwidths fed from reference identical 
+      (informational: the reference's float32 pipeline agrees with Eq. 3 to 8.0e-08; it sums ~n^2 products in float32)
+  [ok] B seed=1: Sigma (paper Eq. 3 at the reference scale) vs reference, float64 inputs max rel err 4.4e-08
+  [ok] B seed=1: L = Sigma^-1/2 (scale-adjusted) vs reference (float32) max rel err 6.1e-02, cond(Sigma)=2.1e+06
+  [ok] C seed=1: reference training U = kt U + predicted bias 2S/(n(n-1)) - 2S/n^2 max rel err 8.0e-07
+      (signs: kt F_train == reference F_train: False; reference F_train explained by the biased U: True)
+  [ok] D seed=1: test statistic T (same L, F, signs) ref 179.73 kt 179.736 rel err 3.2e-05
+  [ok] D seed=1: p-value, reference formula ref 0.0000 kt 0.0000
+  [ok] D seed=1: bootstrap 95% quantile ref 14.8096 kt 14.8096
+Stages B-D: seed=2 n=100 d=5 shift=0.3
+  [ok] seed=2: bandwidths fed from reference identical 
+      (informational: the reference's float32 pipeline agrees with Eq. 3 to 8.7e-08; it sums ~n^2 products in float32)
+  [ok] B seed=2: Sigma (paper Eq. 3 at the reference scale) vs reference, float64 inputs max rel err 6.7e-08
+  [ok] B seed=2: L = Sigma^-1/2 (scale-adjusted) vs reference (float32) max rel err 1.0e+00, cond(Sigma)=1.1e+07
+  [ok] C seed=2: reference training U = kt U + predicted bias 2S/(n(n-1)) - 2S/n^2 max rel err 1.2e-06
+      (signs: kt F_train == reference F_train: False; reference F_train explained by the biased U: False)
+  [ok] D seed=2: test statistic T (same L, F, signs) ref 116.552 kt 116.552 rel err 1.4e-06
+  [ok] D seed=2: p-value, reference formula ref 0.0000 kt 0.0000
+  [ok] D seed=2: bootstrap 95% quantile ref 6.22253 kt 6.22253
+Stages B-D: seed=3 n=120 d=2 shift=0.8
+  [ok] seed=3: bandwidths fed from reference identical 
+      (informational: the reference's float32 pipeline agrees with Eq. 3 to 1.1e-04; it sums ~n^2 products in float32)
+  [ok] B seed=3: Sigma (paper Eq. 3 at the reference scale) vs reference, float64 inputs max rel err 6.3e-08
+  [ok] B seed=3: L = Sigma^-1/2 (scale-adjusted) vs reference (float32) max rel err 4.4e-05, cond(Sigma)=1.1e+03
+  [ok] C seed=3: reference training U = kt U + predicted bias 2S/(n(n-1)) - 2S/n^2 max rel err 1.8e-04
+      (signs: kt F_train == reference F_train: True; reference F_train explained by the biased U: True)
+  [ok] D seed=3: test statistic T (same L, F, signs) ref 275.05 kt 275.05 rel err 1.3e-07
+  [ok] D seed=3: p-value, reference formula ref 0.0000 kt 0.0000
+  [ok] D seed=3: bootstrap 95% quantile ref 8.72784 kt 8.72808
+Stages B-D: seed=4 n=70 d=1 shift=0.4
+  [ok] seed=4: bandwidths fed from reference identical 
+      (informational: the reference's float32 pipeline agrees with Eq. 3 to 6.0e-04; it sums ~n^2 products in float32)
+  [ok] B seed=4: Sigma (paper Eq. 3 at the reference scale) vs reference, float64 inputs max rel err 6.7e-08
+  [ok] B seed=4: L = Sigma^-1/2 (scale-adjusted) vs reference (float32) max rel err 3.8e-04, cond(Sigma)=1.6e+02
+  [ok] C seed=4: reference training U = kt U + predicted bias 2S/(n(n-1)) - 2S/n^2 max rel err 9.8e-04
+      (signs: kt F_train == reference F_train: True; reference F_train explained by the biased U: True)
+  [ok] D seed=4: test statistic T (same L, F, signs) ref 37.1707 kt 37.1708 rel err 4.7e-06
+  [ok] D seed=4: p-value, reference formula ref 0.0025 kt 0.0025
+  [ok] D seed=4: bootstrap 95% quantile ref 8.44048 kt 8.44017
+Stages B-D: seed=5 n=90 d=4 shift=0.6
+  [ok] seed=5: bandwidths fed from reference identical 
+      (informational: the reference's float32 pipeline agrees with Eq. 3 to 1.8e-06; it sums ~n^2 products in float32)
+  [ok] B seed=5: Sigma (paper Eq. 3 at the reference scale) vs reference, float64 inputs max rel err 5.7e-08
+  [ok] B seed=5: L = Sigma^-1/2 (scale-adjusted) vs reference (float32) max rel err 2.7e-04, cond(Sigma)=5.5e+03
+  [ok] C seed=5: reference training U = kt U + predicted bias 2S/(n(n-1)) - 2S/n^2 max rel err 1.0e-06
+      (signs: kt F_train == reference F_train: True; reference F_train explained by the biased U: True)
+  [ok] D seed=5: test statistic T (same L, F, signs) ref 285.813 kt 285.813 rel err 3.4e-07
+  [ok] D seed=5: p-value, reference formula ref 0.0000 kt 0.0000
+  [ok] D seed=5: bootstrap 95% quantile ref 12.8406 kt 12.8406
+ALL CHECKS PASSED

@@ -1,0 +1,16 @@
+reference commit: 7c3cb8e36eff767322474c026565b0db55de4b92
+
+(iii) non-default number_bandwidths for hsic
+  reference raises NameError: name 'warnings' is not defined
+  kt: returns 0 and emits 1 warning(s)
+
+(iv) HSIC bandwidths with an empty second list
+  reference: input check passed, then failed later with ValueError: cannot reshape array of size 0 into shape (0,newaxis)
+  kt: ValueError: hsic bandwidths must be a pair of non-empty sequences
+
+(v) batch_size='auto': peak memory, reference vs kt (same data, n=1000, d=10, B1=B2=250, R=200)
+  ref: decision 0, peak RSS 1485 MB
+  kt: decision 0, peak RSS 261 MB
+  reference batch size on this machine = 168,685,731 columns, far above B = 500, i.e. a single batch of (len(ii) x 500) floats
+  peak memory ratio reference/kt = 5.7x; decisions equal: True
+exit code 0

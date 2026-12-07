@@ -1,0 +1,3 @@
+cpus: 4 | x86_64
+n=500: fast=False 0.26s, fast=True 0.14s, ratio 1.86x; same decision True; max rel stat diff 1.3e-13; max |p diff| 0.0e+00
+n=1000: fast=False 0.92s, fast=True 0.46s, ratio 2.01x; same decision True; max rel stat diff 1.3e-13; max |p diff| 0.0e+00

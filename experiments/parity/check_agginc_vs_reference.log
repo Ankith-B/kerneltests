@@ -1,0 +1,5 @@
+80 cases: mismatches = 0
+reference agginc: 2.86s (output 0)
+ours agginc: 2.22s (output 0)
+kt.mmdagg (complete U): 4.89s (output 1)
+exit code 0

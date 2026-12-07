@@ -1,0 +1,3 @@
+24 cases (both bootstrap types, 3 kernels, null and alternatives): mismatches = 0
+time: reference 0.55s, ours 0.45s
+exit code 0

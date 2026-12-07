@@ -1,0 +1,32 @@
+0 0 0 True 
+1 1 1 True 
+2 1 1 True REF-ASSERT-BUG
+3 1 1 True 
+4 0 0 True 
+5 1 1 True 
+6 1 1 True 
+7 1 1 True 
+8 1 1 True 
+9 1 1 True 
+10 0 0 True 
+11 1 1 True 
+12 0 0 True 
+13 1 1 True 
+14 0 0 True 
+15 0 0 True 
+16 1 1 True 
+17 1 1 True 
+18 0 0 True 
+19 0 0 True 
+20 0 0 True 
+21 1 1 True 
+22 1 1 True 
+23 1 1 True 
+24 0 0 True 
+25 0 0 True 
+26 1 1 True 
+27 1 1 True 
+28 1 1 True 
+29 0 0 True 
+30 cases: mismatches = 0; reference internal AssertionError in 1 case(s)
+exit code 0

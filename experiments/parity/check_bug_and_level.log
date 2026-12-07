@@ -1,0 +1,4 @@
+Gaussian-kernel tests (11-20): reference reports [0.14570858 0.17964072 0.09181637] ... correct: [0.0998004  0.10379242 0.36726547]
+reported p-values identical to the laplace ones: True | correct ones differ: True
+level check, 300 null trials: rejection rate 0.020 (alpha 0.05, 2se band to 0.075)
+exit code 0

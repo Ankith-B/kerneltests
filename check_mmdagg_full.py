@@ -1,6 +1,6 @@
 import os
 import importlib.util, itertools, numpy as np
-spec = importlib.util.spec_from_file_location("refnp", os.path.join(os.environ.get("REF_MMDAGG", "/home/claude/ref_mmdagg"), "mmdagg/np.py")); refnp = importlib.util.module_from_spec(spec); spec.loader.exec_module(refnp)
+spec = importlib.util.spec_from_file_location("refnp", os.path.join(os.environ.get("REF_MMDAGG", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "refs", "mmdagg")), "mmdagg/np.py")); refnp = importlib.util.module_from_spec(spec); spec.loader.exec_module(refnp)
 from kt.mmdagg import mmdagg
 kernels = ["gaussian","laplace","imq"]+[f"matern_{i}.5_l{j}" for i in range(5) for j in (1,2)]+["laplace_gaussian","gaussian_laplace","all_matern_l1","all_matern_l2","all_matern_l1_l2","all"]
 weights = ["uniform","decreasing","increasing","centred"]

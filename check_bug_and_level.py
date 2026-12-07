@@ -1,6 +1,6 @@
 import os
 import importlib.util, numpy as np
-spec = importlib.util.spec_from_file_location("refnp", os.path.join(os.environ.get("REF_MMDAGG", "/home/claude/ref_mmdagg"), "mmdagg/np.py")); refnp = importlib.util.module_from_spec(spec); spec.loader.exec_module(refnp)
+spec = importlib.util.spec_from_file_location("refnp", os.path.join(os.environ.get("REF_MMDAGG", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "refs", "mmdagg")), "mmdagg/np.py")); refnp = importlib.util.module_from_spec(spec); spec.loader.exec_module(refnp)
 from kt.mmdagg import mmdagg
 rng = np.random.default_rng(3)
 X = rng.standard_normal((80, 3)); Y = rng.standard_normal((80, 3)) + np.r_[0.5, 0, 0]

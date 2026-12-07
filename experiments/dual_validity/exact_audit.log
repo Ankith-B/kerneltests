@@ -1,0 +1,18 @@
+test  cov      n  alpha  seed   exact size     bound    max size | fixed p  ok
+mmd   train    3   0.25     0     0.250000    0.2500                0.2500  yes
+mmd   train    3   0.25     1     0.250000    0.2500                0.2500  yes
+mmd   train    3   0.25     2     0.250000    0.2500                0.2500  yes
+mmd   train    3   0.25     3     0.250000    0.2500                0.2500  yes
+mmd   test     3   0.25     0     0.250000    0.2500                0.3750  yes
+mmd   test     3   0.25     1     0.250000    0.2500                0.5000  yes
+mmd   test     3   0.25     2     0.250000    0.2500                0.3750  yes
+mmd   test     3   0.25     3     0.250000    0.2500                0.5000  yes
+mmd   test     4  0.125     0     0.125000    0.1250                0.3125  yes
+mmd   test     4  0.125     1     0.125000    0.1250                0.2500  yes
+hsic  train    3   0.25     0     0.250000    0.2500                0.2500  yes
+hsic  train    3   0.25     1     0.250000    0.2500                0.2500  yes
+hsic  train    3   0.25     2     0.250000    0.2500                0.2500  yes
+hsic  test     3   0.25     0     0.250000    0.2500                0.2500  yes
+hsic  test     3   0.25     1     0.250000    0.2500                0.2500  yes
+hsic  test     3   0.25     2     0.250000    0.2500                0.2500  yes
+ALL EXACT

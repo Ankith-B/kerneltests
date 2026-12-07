@@ -63,5 +63,6 @@ decbb86f0b4ec35a  check_mmdagg_full.log
 25de30e4979e78f4  check_reference_defects.log
 4a0c3975f309fcbc  dual_parity.log
 1fbf89054498f0d9  environment.log
+9b3aa30fb2c0b31e  fast_vs_reference_path.log
 f03f84fec89007d0  test_vs_reference.log
 ```

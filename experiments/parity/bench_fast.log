@@ -1,0 +1,5 @@
+fast path: decisions agree 40/40; max relative diff of statistics 1.6e-12
+n=500: reference 0.64s, ours (fast) 0.23s, speedup 2.8x
+n=1000: reference 2.56s, ours (fast) 1.00s, speedup 2.6x
+n=2000: reference 10.54s, ours (fast) 4.78s, speedup 2.2x
+exit code 0

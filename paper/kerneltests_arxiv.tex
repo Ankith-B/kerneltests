@@ -26,7 +26,7 @@ In our experiments DUAL matched aggregated tests that see the same half of the d
 A direct transfer of DUAL to goodness-of-fit testing does not control its level (it rejects a true null 67\% of the time). With a null covariance and a parametric bootstrap it becomes exact, which we prove; it then beats KSDAgg on the same data under heavy tails and loses to it under a scale change.
 We also check the finite-sample size of the DUAL tests by complete enumeration, and we fix five defects found in the reference code.
 For equal sample sizes, evaluating the MMDAgg wild bootstrap with an $n\times n$ matrix instead of a $2n\times 2n$ one makes the default path $2.2$--$2.8\times$ faster than the reference with the same decisions, and an optional JAX backend gave a further $1.1$--$2.8\times$ in one benchmark.
-Against \texttt{hyppo} with permutation calibration, \kt{}'s MMD tests are 11--50$\times$ faster and far more powerful on a fine-scale alternative, but less powerful on a plain mean shift, and HSICAggInc is much less powerful than permutation HSIC for linear dependence at $n=200$.
+Against \texttt{hyppo} with permutation calibration, \kt{}'s MMD tests are 11--56$\times$ faster and far more powerful on a fine-scale alternative, but less powerful on a plain mean shift, and HSICAggInc is much less powerful than permutation HSIC for linear dependence at $n=200$.
 The statistical methods are not new. This is a software and verification paper.
 \end{abstract}
 
@@ -80,7 +80,7 @@ compared directly (relative tolerance $10^{-10}$). Contributions must keep this 
 
 We re-ran all of these for this version against pinned reference commits. All four reference repositories had a single tip, dated 2024-05-31, and the logs, their hashes and a script that repeats the whole run are in \texttt{experiments/parity/}. MMDAgg with \texttt{fast=False} was bit-identical in all 152 cases. A further 24 MMDAgg cases, 30 KSDAgg cases and 80 AggInc cases showed no mismatch at relative tolerance $10^{-10}$, MMD-FUSE stayed within $1.3\times10^{-10}$ over its 40 cases, and the JAX path stayed within $1.3\times10^{-11}$ of NumPy over 152. The logs record the commit hashes, and the scripts read the location of each reference from an environment variable, so anyone can repeat the comparison.
 
-\paragraph{Test suite.} The repository has 241 tests, all passing (tests that need JAX are skipped when it is not installed). Line coverage is 97.3\% on the NumPy modules and 96.4\% with the JAX backend included. Continuous integration runs on Linux, macOS and Windows with Python 3.9 to 3.13, except Python 3.9 on Linux, which the current runner image no longer provides. The tests check power against clear alternatives, Type~I error by Monte Carlo, determinism and input validation. For the DUAL statistics they compare the vectorised code with direct double-loop implementations of the paper's formulas, and every fixed defect has a regression test.
+\paragraph{Test suite.} The repository has 241 tests, all passing (tests that need JAX are skipped when it is not installed). Line coverage is 97.3\% on the NumPy modules and 96.7\% with the JAX backend included. Continuous integration runs on Linux, macOS and Windows with Python 3.9 to 3.13, except Python 3.9 on Linux, which the current runner image no longer provides. The tests check power against clear alternatives, Type~I error by Monte Carlo, determinism and input validation. For the DUAL statistics they compare the vectorised code with direct double-loop implementations of the paper's formulas, and every fixed defect has a regression test.
 
 \paragraph{Defects found in the reference implementations.}\label{sec:bugs}
 Comparing the ports with the reference code, and reading and running that code, turned up five defects. Each is fixed in \kt{}, has a regression test, and is demonstrated on the pinned reference (\texttt{experiments/parity/check\_reference\_defects.log} and the other parity logs).
@@ -111,7 +111,7 @@ $r^\top K r=\epsilon^\top H\epsilon$ with $H=K_{XX}+K_{YY}-K_{XY}-K_{YX}\in\math
 Expand $r^\top Kr=\epsilon^\top K_{XX}\epsilon-\epsilon^\top K_{XY}\epsilon-\epsilon^\top K_{YX}\epsilon+\epsilon^\top K_{YY}\epsilon$.
 \end{proof}
 Evaluating $H\epsilon$ for all $B_1+B_2+1$ bootstrap vectors needs a product with an $n\times n$ matrix, which takes a quarter of the multiply-adds of the $2n\times2n$ product. Kernel evaluation and the quantile search do not change, so the end-to-end gain is smaller. The identity is elementary and is not ours: the authors' released DUAL package builds the same matrix $H$ and computes the bootstrap as $\sum_{ij}\epsilon_i\epsilon_j H_{ij}$. We have not checked whether the MMDAgg and MMD-FUSE reference code or other libraries use it as well. It matters here because the \texttt{fast=True} default relies on it, and its output differs from the reference path only by rounding.
-On the machine used for this version ($d=10$, $B_1=B_2=500$, Laplace and Gaussian kernels, ten bandwidths, median of three runs), the \texttt{fast=True} path was $1.92\times$ faster than \texttt{fast=False} at $n=500$ and $1.91\times$ faster at $n=1000$. \texttt{fast=False} follows the reference arithmetic. Decisions and $p$-values were identical, and statistics differed by at most $1.3\times10^{-13}$ in relative terms.
+On the machine used for this version ($d=10$, $B_1=B_2=500$, Laplace and Gaussian kernels, ten bandwidths, median of three runs), the \texttt{fast=True} path was $1.86\times$ faster than \texttt{fast=False} at $n=500$ and $2.01\times$ faster at $n=1000$ (\texttt{experiments/parity/fast\_vs\_reference\_path.log}). \texttt{fast=False} follows the reference arithmetic. Decisions and $p$-values were identical, and statistics differed by at most $1.3\times10^{-13}$ in relative terms.
 
 The optional JAX backend compiles kernel construction and batches all bandwidths. Table~\ref{tab:jax} compares it
 with the reference NumPy implementation.
@@ -130,13 +130,13 @@ $n$ & reference (s) & \kt{} NumPy (s) & \kt{} JAX (s) & JAX vs.\ reference\\
 machine (\texttt{experiments/jax\_backend/results.md}). Decisions agreed at every $n$. JAX compilation adds
 0.7--2.7\,s per new shape. No GPU was available, so GPU speed and correctness are untested.}\label{tab:jax}
 \end{table}
-At $n=4000$ the gain of JAX over \kt{}'s NumPy path drops to 8\%, because both spend most of their time in the same matrix products. These timings come from one shared virtual machine, and absolute times vary a lot between machines: the $n=500$ run above took 0.13\,s on our newer four-core machine and 2.28\,s in Table~\ref{tab:jax}. Only the ratios should be compared.
+At $n=4000$ the gain of JAX over \kt{}'s NumPy path drops to 8\%, because both spend most of their time in the same matrix products. These timings come from one shared virtual machine, and absolute times vary a lot between machines: the $n=500$ run above took 0.14\,s on our newer four-core machine and 2.28\,s in Table~\ref{tab:jax}. Only the ratios should be compared.
 
 \section{Experiments}\label{sec:experiments}
 \subsection{Type I error}
 We estimate the rejection rate under $H_0$ at $\alpha=0.05$ for five tests (MMD-FUSE is not included), with
 $d\in\{1,5,10\}$ and $n\in\{100,500\}$ (\texttt{experiments/level\_power}). The first runs used 1000 repetitions per setting, with $B_1=B_2=500$ at $n=100$ but only
-$B_1=B_2=100$ at $n=500$ to fit a time budget. Because $B=100$ turned out to make the aggregated tests very conservative, the $n=500$ level study was repeated with $B_1=B_2=500$ and 200 repetitions per setting (third column).
+$B_1=B_2=100$ at $n=500$ to fit a time budget. Because $B=100$ turned out to make the aggregated tests very conservative, the $n=500$ level study was repeated with $B_1=B_2=500$ and 200 repetitions per setting (third column of Table~\ref{tab:level}).
 \begin{table}[ht]\centering
 \begin{tabular}{lccc}
 \toprule
